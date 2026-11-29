@@ -1,6 +1,6 @@
 {
   "name": "@audienti/cli",
-  "version": "0.3.8",
+  "version": "0.3.9",
   "description": "Official Audienti CLI (`audienti` / `tofu`) — agent & operator control plane for https://app.audienti.com.",
   "license": "MIT",
   "type": "commonjs",

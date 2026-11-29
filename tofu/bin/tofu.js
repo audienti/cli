@@ -19768,7 +19768,9 @@ var GLOBAL_AND_COMMAND_SWITCHES = /* @__PURE__ */ new Set([
   "no-linkedin",
   "no-workspace-changes",
   "no-wait",
-  "poll"
+  "poll",
+  "verified",
+  "email-verified"
 ]);
 var GLOBAL_VALUE_FLAGS = ["api-url", "token"];
 var UsageError = class extends Error {
@@ -20048,8 +20050,8 @@ var errorEnvelope = external_exports.object({
 }).strict();
 
 // ../omalab/exo/app/src/domain/cli-version.ts
-var LATEST_CLI_VERSION = "0.3.8";
-var LLMS_TXT_VERSION = "2026-11-28.2";
+var LATEST_CLI_VERSION = "0.3.9";
+var LLMS_TXT_VERSION = "2026-11-28.3";
 
 // ../omalab/exo/app/src/surfaces/cli/http-client.ts
 var HUMAN_ONLY = "This command needs a person's token; a token bound to an agent cannot run it.";
@@ -20425,6 +20427,7 @@ var HELP_TEXT = [
   `  audienti prospects assign <prospect-id> --user <user-id|none> [--reason <text>] [--json]   ${PERSON}`,
   "  audienti profiles lookup --network <linkedin_company|website|linkedin_person|email|...> --value <value> [--json]   ($0 workspace cache check before re-enriching)",
   "  audienti profiles list <prospect-id> [--json]",
+  "  audienti profiles add <prospect-id> --network <linkedin_person|email|x|instagram|facebook|phone|...> --value <value> [--kind <person|company>] [--email-type <work|personal>] [--verified] [--location <text>] [--headline <text>] [--title <text>] [--json]",
   "  audienti routing show [--json]   (current deterministic routing rules, warnings, and revision history)",
   `  audienti routing save --file <rules.json> [--json]   (save a new immutable routing rule revision) ${PERSON}`,
   "  audienti suppressions list [--scope <person|company|domain>] [--json]",
@@ -20448,7 +20451,7 @@ var HELP_TEXT = [
   "  audienti signals update <campaign-id> <signal-id> [--name <name>] [--active <true|false>] [--file <config.json>] [--abm <domains>] [--json]",
   "  audienti signals run <campaign-id> [--json]",
   "  audienti signals intake <campaign-id> (--body '<json>' | --file <intake.json>) [--json]",
-  "  audienti signals settle <qualification-id> --decision <admit|fail> [--reason <text>] [--json]",
+  "  audienti signals settle <qualification-id> --decision <admit|fail> [--reason <text>] [--linkedin-url <url>] [--email <email>] [--email-type <work|personal>] [--email-verified] [--json]",
   "  audienti signals observations <campaign-id> [--json]",
   "  audienti signals qualifications <campaign-id> [--status <status>] [--json]",
   "  audienti skills list [--json]",
@@ -20626,6 +20629,11 @@ var SHAPES = {
   "prospects assign": { values: ["user", "reason"], maxPositionals: 3 },
   "profiles lookup": { values: ["network", "value"], maxPositionals: 2 },
   "profiles list": { maxPositionals: 3 },
+  "profiles add": {
+    values: ["network", "value", "kind", "display-name", "email-type", "location", "headline", "title", "file"],
+    switches: ["verified"],
+    maxPositionals: 3
+  },
   "routing list": { maxPositionals: 2 },
   "routing show": { maxPositionals: 2 },
   "routing save": { values: ["file"], maxPositionals: 2 },
@@ -20657,7 +20665,11 @@ var SHAPES = {
   "signals update": { values: ["name", "active", "file", "abm"], maxPositionals: 4 },
   "signals run": { maxPositionals: 3 },
   "signals intake": { values: ["file", "body"], maxPositionals: 3 },
-  "signals settle": { values: ["decision", "reason"], maxPositionals: 3 },
+  "signals settle": {
+    values: ["decision", "reason", "linkedin-url", "email", "email-type"],
+    switches: ["email-verified"],
+    maxPositionals: 3
+  },
   "signals observations": { maxPositionals: 3 },
   "signals qualifications": { values: ["status"], maxPositionals: 3 },
   "work peek": { values: ["agent"], maxPositionals: 2 },
@@ -21689,6 +21701,34 @@ async function runPlatformCommand(args, config2, [group, action, arg1]) {
 }
 
 // ../omalab/exo/app/src/surfaces/cli/commands/profiles.ts
+var SUBJECT_KINDS = ["person", "company"];
+var EMAIL_TYPES = ["work", "personal"];
+function buildProfileAddBody(args) {
+  const network = enumFlag(args, "network", PROFILE_NETWORK_FLAGS);
+  const value = nonEmptyFlag(args, "value");
+  const subjectKind = optionalEnumFlag(args, "kind", SUBJECT_KINDS) ?? (network === "linkedin_company" ? "company" : "person");
+  const displayName = flagText(args, "display-name");
+  const file2 = flagText(args, "file");
+  const emailType = optionalEnumFlag(args, "email-type", EMAIL_TYPES);
+  const location = flagText(args, "location");
+  const headline = flagText(args, "headline");
+  const title = flagText(args, "title");
+  const profileData = {
+    ...file2 !== void 0 ? readJsonObjectFile("file", nonEmptyFlag(args, "file")) : {},
+    ...emailType !== void 0 ? { emailType } : {},
+    ...location !== void 0 ? { location: nonEmptyFlag(args, "location") } : {},
+    ...headline !== void 0 ? { headline: nonEmptyFlag(args, "headline") } : {},
+    ...title !== void 0 ? { title: nonEmptyFlag(args, "title") } : {}
+  };
+  return {
+    subjectKind,
+    network,
+    value,
+    ...displayName !== void 0 ? { displayName: nonEmptyFlag(args, "display-name") } : {},
+    ...args.flags["verified"] === true ? { verified: true } : {},
+    ...Object.keys(profileData).length > 0 ? { profileData } : {}
+  };
+}
 async function runProfilesCommand(args, config2, [group, action, arg1]) {
   if (group !== "profiles") return false;
   if (action === "lookup") {
@@ -21703,6 +21743,13 @@ async function runProfilesCommand(args, config2, [group, action, arg1]) {
     assertFlags(args, "profiles list", COMMAND_SHAPES["profiles list"]);
     const pathname = `/api/v1/prospects/${encodeURIComponent(arg1)}/profiles`;
     printOutput(await apiRequest(config2, { pathname }), config2.output);
+    return true;
+  }
+  if ((action === "add" || action === "upsert") && arg1) {
+    assertFlags(args, "profiles add", COMMAND_SHAPES["profiles add"]);
+    const pathname = `/api/v1/prospects/${encodeURIComponent(arg1)}/profiles`;
+    const body = buildProfileAddBody(args);
+    printOutput(await apiRequest(config2, { method: "POST", pathname, body }), config2.output);
     return true;
   }
   return false;
@@ -21771,6 +21818,22 @@ async function runProspectsCommand(args, config2, [group, action, arg1]) {
 var campaignPath = (id) => `/api/v1/campaigns/${encodeURIComponent(id)}`;
 var SETTLE_DECISIONS = ["admit", "fail"];
 var ACTIVE_FLAGS = ["true", "false"];
+var SETTLE_EMAIL_TYPES = ["work", "personal"];
+function settleBody(args) {
+  const decision = enumFlag(args, "decision", SETTLE_DECISIONS);
+  const reason = flagText(args, "reason");
+  const linkedinUrl = flagText(args, "linkedin-url");
+  const email4 = flagText(args, "email");
+  const emailType = optionalEnumFlag(args, "email-type", SETTLE_EMAIL_TYPES);
+  return {
+    decision,
+    ...reason !== void 0 ? { reason: nonEmptyFlag(args, "reason") } : {},
+    ...linkedinUrl !== void 0 ? { linkedinUrl: nonEmptyFlag(args, "linkedin-url") } : {},
+    ...email4 !== void 0 ? { email: nonEmptyFlag(args, "email") } : {},
+    ...emailType !== void 0 ? { emailType } : {},
+    ...args.flags["email-verified"] === true ? { emailVerified: true } : {}
+  };
+}
 function parseAbmDomains(args) {
   const abmRaw = flagText(args, "abm");
   return abmRaw === void 0 ? void 0 : abmRaw.split(",").map((item) => item.trim()).filter(Boolean);
@@ -21840,11 +21903,8 @@ async function runSignalsCommand(args, config2, [group, action, arg1, arg2]) {
   }
   if (action === "settle") {
     assertFlags(args, "signals settle", COMMAND_SHAPES["signals settle"]);
-    const decision = enumFlag(args, "decision", SETTLE_DECISIONS);
-    const reason = flagText(args, "reason");
-    const body = { decision, ...reason !== void 0 ? { reason: nonEmptyFlag(args, "reason") } : {} };
     const pathname = `/api/v1/qualifications/${encodeURIComponent(arg1)}/settle`;
-    const res = await apiRequest(config2, { method: "POST", pathname, body });
+    const res = await apiRequest(config2, { method: "POST", pathname, body: settleBody(args) });
     printOutput(res, config2.output);
     return true;
   }
