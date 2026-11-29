@@ -19770,7 +19770,12 @@ var GLOBAL_AND_COMMAND_SWITCHES = /* @__PURE__ */ new Set([
   "no-wait",
   "poll",
   "verified",
-  "email-verified"
+  "email-verified",
+  "gated",
+  "ungated",
+  "post-reply-only",
+  "retired",
+  "primary"
 ]);
 var GLOBAL_VALUE_FLAGS = ["api-url", "token"];
 var UsageError = class extends Error {
@@ -20050,8 +20055,8 @@ var errorEnvelope = external_exports.object({
 }).strict();
 
 // ../omalab/exo/app/src/domain/cli-version.ts
-var LATEST_CLI_VERSION = "0.3.9";
-var LLMS_TXT_VERSION = "2026-11-28.3";
+var LATEST_CLI_VERSION = "0.4.0";
+var LLMS_TXT_VERSION = "2026-11-29.1";
 
 // ../omalab/exo/app/src/surfaces/cli/http-client.ts
 var HUMAN_ONLY = "This command needs a person's token; a token bound to an agent cannot run it.";
@@ -20256,6 +20261,25 @@ var OUTREACH_CAPABILITIES = /* @__PURE__ */ new Set([
 var CALENDAR_COUNTRIES = ["US", "CA", "GB", "AU", "DE", "FR", "IE", "NL", "SG", "IN"];
 var CALENDAR_COUNTRY_SET = new Set(CALENDAR_COUNTRIES);
 
+// ../omalab/exo/app/src/domain/assets/asset-types.ts
+var ASSET_TYPES = [
+  "guide",
+  "research",
+  "calculator",
+  "checklist",
+  "audit",
+  "case_study",
+  "template",
+  "webinar",
+  "other"
+];
+var ASSET_STATUSES = ["proposed", "approved", "retired"];
+var CAMPAIGN_ASSET_MODES = ["pin", "exclude"];
+
+// ../omalab/exo/app/src/domain/short-links/short-link-types.ts
+var SHORT_LINK_TARGET_KINDS = ["guide", "offer", "demo", "other"];
+var SHORT_LINK_SHARING_MODES = ["personal", "shared"];
+
 // ../omalab/exo/app/src/surfaces/cli/enum-flags.ts
 var PLAYBOOK_STATUS_SET = { draft: true, active: true, archived: true };
 var CAMPAIGN_STATUS_SET = {
@@ -20349,6 +20373,11 @@ var SIMULATION_SCENARIO_SET = {
 var SIMULATION_EMAIL_TYPE_FLAGS = Object.keys(SIMULATION_EMAIL_TYPE_SET);
 var SIMULATION_SCENARIO_FLAGS = Object.keys(SIMULATION_SCENARIO_SET);
 var SIMULATION_COUNTRY_FLAGS = [...CALENDAR_COUNTRIES];
+var ASSET_TYPE_FLAGS = [...ASSET_TYPES];
+var ASSET_STATUS_FLAGS = [...ASSET_STATUSES];
+var CAMPAIGN_ASSET_MODE_FLAGS = [...CAMPAIGN_ASSET_MODES];
+var SHORT_LINK_TARGET_FLAGS = [...SHORT_LINK_TARGET_KINDS];
+var SHORT_LINK_SHARING_FLAGS = [...SHORT_LINK_SHARING_MODES];
 
 // ../omalab/exo/app/src/surfaces/cli/output.ts
 var TOKEN_SOURCE = [
@@ -20446,6 +20475,16 @@ var HELP_TEXT = [
   "  audienti offers update <offer-id> [--name <name>] [--url <url>] [--description <text>] [--file <json>] [--json]",
   `  audienti offers archive|restore <offer-id> [--json]   ${PERSON}`,
   "  audienti offers attach <offer-id> --kind <kind> --title <title> [--url <url>] [--content <text>] [--json]",
+  "  audienti offers assets <offer-id> [add|remove|order] [--asset <asset-id>] [--primary] [--order <ids>] [--json]",
+  "  audienti assets list [--status <proposed|approved|retired>] [--type <type>] [--retired] [--json]",
+  "  audienti assets show|retire <asset-id> [--json]",
+  "  audienti assets create --title <text> --url <url> --type <type> [--gated|--ungated] [--post-reply-only] [--json]",
+  "  audienti assets update <asset-id> [--title <text>] [--url <url>] [--status <status>] [--json]",
+  "  audienti campaign assets <campaign-id> [pin|exclude|clear] [--asset <asset-id>] [--json]",
+  "  audienti short-links list [--type <guide|offer|demo|other>] [--asset <id>] [--recipient-prospect <id>] [--json]",
+  "  audienti short-links create (--asset <id>|--url <url>) [--type <type>] [--sharing <personal|shared>] [--recipient-prospect <id>] [--campaign <id>] [--step <key>] [--json]",
+  "  audienti short-links clicks <short-link-id> [--json]",
+  "  audienti short-links rollups [--json]",
   "  audienti signals list <campaign-id> [--json]",
   "  audienti signals create <campaign-id> --kind <topic|profile|question> --name <name> --file <config.json> [--abm <domains>] [--json]",
   "  audienti signals update <campaign-id> <signal-id> [--name <name>] [--active <true|false>] [--file <config.json>] [--abm <domains>] [--json]",
@@ -20660,6 +20699,28 @@ var SHAPES = {
   "offers archive": { maxPositionals: 3 },
   "offers restore": { maxPositionals: 3 },
   "offers attach": { values: ["kind", "title", "url", "content"], maxPositionals: 3 },
+  "offers assets": { values: ["asset", "position", "order"], switches: ["primary"], maxPositionals: 5 },
+  "assets list": { values: ["status", "type"], switches: ["retired"], maxPositionals: 2 },
+  "assets show": { maxPositionals: 3 },
+  "assets create": {
+    values: ["title", "url", "type", "status", "buyer-question", "signal-fit", "file"],
+    switches: ["gated", "ungated", "post-reply-only"],
+    maxPositionals: 2
+  },
+  "assets update": {
+    values: ["title", "url", "type", "status", "buyer-question", "signal-fit", "file"],
+    switches: ["gated", "ungated", "post-reply-only"],
+    maxPositionals: 3
+  },
+  "assets retire": { maxPositionals: 3 },
+  "short-links list": { values: ["type", "asset", "recipient-prospect", "prospect", "campaign"], maxPositionals: 2 },
+  "short-links create": {
+    values: ["asset", "url", "type", "sharing", "recipient-prospect", "prospect", "campaign", "step"],
+    maxPositionals: 2
+  },
+  "short-links clicks": { maxPositionals: 3 },
+  "short-links rollups": { maxPositionals: 2 },
+  "campaign assets": { values: ["asset"], switches: ["post-reply-only"], maxPositionals: 5 },
   "signals list": { maxPositionals: 3 },
   "signals create": { values: ["kind", "name", "file", "abm"], maxPositionals: 3 },
   "signals update": { values: ["name", "active", "file", "abm"], maxPositionals: 4 },
@@ -20705,6 +20766,8 @@ var LIST_BY_DEFAULT = /* @__PURE__ */ new Set([
   "tool-calls",
   "tools",
   "offers",
+  "assets",
+  "short-links",
   "proxy",
   "conversations",
   "dispatches"
@@ -20772,6 +20835,79 @@ async function runAgentsCommand(args, config2, [group, action, arg1]) {
       pathname: `/api/v1/agents/${encodeURIComponent(arg1)}/heartbeat`
     });
     printOutput(data, config2.output);
+    return true;
+  }
+  return false;
+}
+
+// ../omalab/exo/app/src/surfaces/cli/commands/assets.ts
+var assetPath = (id) => `/api/v1/assets/${encodeURIComponent(id)}`;
+function parseCsvList(raw) {
+  if (raw === void 0) return void 0;
+  return raw.split(",").map((item) => item.trim()).filter(Boolean);
+}
+function buildAssetBody(args, requireCore) {
+  const fromFile = flagText(args, "file") === void 0 ? {} : readJsonObjectFile("file", nonEmptyFlag(args, "file"));
+  const title = requireCore && !("title" in fromFile) ? nonEmptyFlag(args, "title") : flagText(args, "title") === void 0 ? void 0 : nonEmptyFlag(args, "title");
+  const url2 = requireCore && !("url" in fromFile) ? nonEmptyFlag(args, "url") : flagText(args, "url") === void 0 ? void 0 : nonEmptyFlag(args, "url");
+  const type = optionalEnumFlag(args, "type", ASSET_TYPE_FLAGS);
+  const status = optionalEnumFlag(args, "status", ASSET_STATUS_FLAGS);
+  const buyerQuestion = flagText(args, "buyer-question") === void 0 ? void 0 : nonEmptyFlag(args, "buyer-question");
+  const signalFit = parseCsvList(flagText(args, "signal-fit"));
+  const gated = args.flags["gated"] === true ? true : args.flags["ungated"] === true ? false : void 0;
+  const postReplyOnly = args.flags["post-reply-only"] === true ? true : void 0;
+  const body = {
+    ...fromFile,
+    ...title === void 0 ? {} : { title },
+    ...url2 === void 0 ? {} : { url: url2 },
+    ...type === void 0 ? {} : { type },
+    ...status === void 0 ? {} : { status },
+    ...buyerQuestion === void 0 ? {} : { buyerQuestion },
+    ...signalFit === void 0 ? {} : { signalFit },
+    ...gated === void 0 ? {} : { gated },
+    ...postReplyOnly === void 0 ? {} : { postReplyOnly }
+  };
+  if (!requireCore && Object.keys(body).length === 0) {
+    throw new UsageError(
+      "Provide --title, --url, --type, --status, --buyer-question, --signal-fit, --gated, or --file."
+    );
+  }
+  return body;
+}
+async function runAssetsCommand(args, config2, [group, action, arg1]) {
+  if (group !== "assets") return false;
+  if (action === void 0 || action === "list") {
+    assertFlags(args, "assets list", COMMAND_SHAPES["assets list"]);
+    const params = new URLSearchParams();
+    const status = optionalEnumFlag(args, "status", ASSET_STATUS_FLAGS);
+    const type = optionalEnumFlag(args, "type", ASSET_TYPE_FLAGS);
+    if (status) params.set("status", status);
+    if (type) params.set("type", type);
+    if (args.flags["retired"] === true) params.set("includeRetired", "true");
+    const qs = params.toString() ? `?${params.toString()}` : "";
+    printOutput(await apiRequest(config2, { pathname: `/api/v1/assets${qs}` }), config2.output);
+    return true;
+  }
+  if (action === "show" && arg1) {
+    assertFlags(args, "assets show", COMMAND_SHAPES["assets show"]);
+    printOutput(await apiRequest(config2, { pathname: assetPath(arg1) }), config2.output);
+    return true;
+  }
+  if (action === "create") {
+    assertFlags(args, "assets create", COMMAND_SHAPES["assets create"]);
+    const body = buildAssetBody(args, true);
+    printOutput(await apiRequest(config2, { method: "POST", pathname: "/api/v1/assets", body }), config2.output);
+    return true;
+  }
+  if (action === "update" && arg1) {
+    assertFlags(args, "assets update", COMMAND_SHAPES["assets update"]);
+    const body = buildAssetBody(args, false);
+    printOutput(await apiRequest(config2, { method: "PATCH", pathname: assetPath(arg1), body }), config2.output);
+    return true;
+  }
+  if (action === "retire" && arg1) {
+    assertFlags(args, "assets retire", COMMAND_SHAPES["assets retire"]);
+    printOutput(await apiRequest(config2, { method: "POST", pathname: `${assetPath(arg1)}/retire` }), config2.output);
     return true;
   }
   return false;
@@ -21036,8 +21172,11 @@ function createBody(args) {
   const name = nonEmptyFlag(args, "name");
   const version2 = optionalIntegerFlag(args, "version", { min: 1 });
   const participants = participantsFrom(args);
-  const offer = flagText(args, "offer") === void 0 ? void 0 : nonEmptyFlag(args, "offer");
-  const offerId = flagText(args, "offer-id") === void 0 ? void 0 : nonEmptyFlag(args, "offer-id");
+  const rawOffer = flagText(args, "offer") === void 0 ? void 0 : nonEmptyFlag(args, "offer");
+  const explicitOfferId = flagText(args, "offer-id") === void 0 ? void 0 : nonEmptyFlag(args, "offer-id");
+  const offerIsId = rawOffer !== void 0 && audienceUuid.safeParse(rawOffer).success;
+  const offerId = explicitOfferId ?? (offerIsId ? rawOffer : void 0);
+  const offer = offerIsId ? void 0 : rawOffer;
   const automationMode = optionalEnumFlag(args, "automation", CAMPAIGN_AUTOMATION_FLAGS);
   const discoverySchedule = optionalEnumFlag(args, "schedule", DISCOVERY_SCHEDULE_FLAGS);
   return {
@@ -21072,8 +21211,11 @@ async function listCampaigns(args, config2) {
 }
 function editBody(args) {
   const name = flagText(args, "name") === void 0 ? void 0 : nonEmptyFlag(args, "name");
-  const offer = flagText(args, "offer") === void 0 ? void 0 : nonEmptyFlag(args, "offer");
-  const offerId = flagText(args, "offer-id") === void 0 ? void 0 : nonEmptyFlag(args, "offer-id");
+  const rawOffer = flagText(args, "offer") === void 0 ? void 0 : nonEmptyFlag(args, "offer");
+  const explicitOfferId = flagText(args, "offer-id") === void 0 ? void 0 : nonEmptyFlag(args, "offer-id");
+  const offerIsId = rawOffer !== void 0 && audienceUuid.safeParse(rawOffer).success;
+  const offerId = explicitOfferId ?? (offerIsId ? rawOffer : void 0);
+  const offer = offerIsId ? void 0 : rawOffer;
   const automationMode = optionalEnumFlag(args, "automation", CAMPAIGN_AUTOMATION_FLAGS);
   const discoverySchedule = optionalEnumFlag(args, "schedule", DISCOVERY_SCHEDULE_FLAGS);
   if (name === void 0 && offer === void 0 && offerId === void 0 && automationMode === void 0 && discoverySchedule === void 0) {
@@ -21138,6 +21280,35 @@ async function runOnCampaign(args, config2, target) {
     assertFlags(args, "campaign run-discovery", COMMAND_SHAPES["campaign run-discovery"]);
     printOutput(await apiRequest(config2, { method: "POST", pathname: `${pathname}/signals/run` }), config2.output);
     return true;
+  }
+  if (action === "assets") {
+    assertFlags(args, "campaign assets", COMMAND_SHAPES["campaign assets"]);
+    const sub = args.positionals[3];
+    const assetArg = args.positionals[4];
+    if (!sub) {
+      const qs = args.flags["post-reply-only"] === true ? "?includePostReplyOnly=true" : "";
+      printOutput(await apiRequest(config2, { pathname: `${pathname}/assets${qs}` }), config2.output);
+      return true;
+    }
+    const assetId = assetArg?.trim() || nonEmptyFlag(args, "asset");
+    if (sub === "pin" || sub === "exclude") {
+      const res = await apiRequest(config2, {
+        method: "PUT",
+        pathname: `${pathname}/assets/${encodeURIComponent(assetId)}`,
+        body: { mode: sub }
+      });
+      printOutput(res, config2.output);
+      return true;
+    }
+    if (sub === "clear") {
+      const res = await apiRequest(config2, {
+        method: "DELETE",
+        pathname: `${pathname}/assets/${encodeURIComponent(assetId)}`
+      });
+      printOutput(res, config2.output);
+      return true;
+    }
+    throw new UsageError(`Unknown campaign assets action: ${sub}. Use pin, exclude, or clear.`);
   }
   if (!isLifecycleAction(action)) return false;
   assertFlags(args, `campaign ${action}`, COMMAND_SHAPES[`campaign ${action}`]);
@@ -21344,6 +21515,48 @@ async function runInboxCommand(args, config2, [group, action, arg1]) {
 
 // ../omalab/exo/app/src/surfaces/cli/commands/offers.ts
 var offerPath = (id) => `/api/v1/offers/${encodeURIComponent(id)}`;
+async function runOfferAssetsSubcommand(args, config2) {
+  assertFlags(args, "offers assets", COMMAND_SHAPES["offers assets"]);
+  const sub = args.positionals[2];
+  const offerId = args.positionals[3];
+  const assetIdArg = args.positionals[4];
+  if (!sub || !offerId) {
+    throw new UsageError(
+      "Usage: offers assets <list|add|remove|order> <offer-id> [<asset-id>] [--asset <id>] [--order a,b] [--primary]"
+    );
+  }
+  const base = `${offerPath(offerId)}/assets`;
+  if (sub === "list") {
+    printOutput(await apiRequest(config2, { pathname: base }), config2.output);
+    return true;
+  }
+  if (sub === "add") {
+    const assetId = assetIdArg?.trim() || nonEmptyFlag(args, "asset");
+    const position = optionalIntegerFlag(args, "position", { min: 0 });
+    const body = {
+      assetId,
+      ...position === void 0 ? {} : { position },
+      ...args.flags["primary"] === true ? { isPrimary: true } : {}
+    };
+    printOutput(await apiRequest(config2, { method: "POST", pathname: base, body }), config2.output);
+    return true;
+  }
+  if (sub === "remove") {
+    const assetId = assetIdArg?.trim() || nonEmptyFlag(args, "asset");
+    const url2 = `${base}/${encodeURIComponent(assetId)}`;
+    printOutput(await apiRequest(config2, { method: "DELETE", pathname: url2 }), config2.output);
+    return true;
+  }
+  if (sub === "order") {
+    const raw = assetIdArg?.trim() || nonEmptyFlag(args, "order");
+    const assetIds = raw.split(",").map((s) => s.trim()).filter(Boolean);
+    if (assetIds.length === 0) throw new UsageError("Provide comma-separated asset IDs for offers assets order.");
+    const res = await apiRequest(config2, { method: "PUT", pathname: `${base}/order`, body: { assetIds } });
+    printOutput(res, config2.output);
+    return true;
+  }
+  throw new UsageError(`Unknown offers assets subcommand: ${sub}`);
+}
 function buildOfferBody(args, requireName) {
   const name = requireName ? nonEmptyFlag(args, "name") : flagText(args, "name") === void 0 ? void 0 : nonEmptyFlag(args, "name");
   const url2 = flagText(args, "url") === void 0 ? void 0 : nonEmptyFlag(args, "url");
@@ -21391,6 +21604,9 @@ async function runOffersCommand(args, config2, [group, action, arg1]) {
     const res = await apiRequest(config2, { method: "POST", pathname: `${offerPath(arg1)}/${action}` });
     printOutput(res, config2.output);
     return true;
+  }
+  if (action === "assets") {
+    return runOfferAssetsSubcommand(args, config2);
   }
   if (action === "attach" && arg1) {
     assertFlags(args, "offers attach", COMMAND_SHAPES["offers attach"]);
@@ -21595,8 +21811,9 @@ async function runOnPlaybook(args, config2, target) {
     const country = optionalEnumFlag(args, "country", SIMULATION_COUNTRY_FLAGS);
     const scenario = optionalEnumFlag(args, "scenario", SIMULATION_SCENARIO_FLAGS);
     const acceptDay = optionalIntegerFlag(args, "accept-day", { min: 1 });
+    const explicitNoLinkedin = args.flags["no-linkedin"] === true;
     const body = {
-      hasLinkedin: args.flags["no-linkedin"] !== true,
+      ...explicitNoLinkedin ? { hasLinkedin: false } : personId ? {} : { hasLinkedin: true },
       ...version2 === void 0 ? {} : { version: version2 },
       ...personId ? { personId } : {},
       ...emailType === void 0 ? {} : { emailType },
@@ -21812,6 +22029,65 @@ async function runProspectsCommand(args, config2, [group, action, arg1]) {
     return true;
   }
   return arg1 ? runOnProspect(args, config2, [action, arg1]) : false;
+}
+
+// ../omalab/exo/app/src/surfaces/cli/commands/short-links.ts
+async function runShortLinksCommand(args, config2, [group, action, arg1]) {
+  if (group !== "short-links") return false;
+  if (action === void 0 || action === "list") {
+    assertFlags(args, "short-links list", COMMAND_SHAPES["short-links list"]);
+    const params = new URLSearchParams();
+    const targetKind = optionalEnumFlag(args, "type", SHORT_LINK_TARGET_FLAGS);
+    const assetId = flagText(args, "asset")?.trim();
+    const prospectId = (flagText(args, "recipient-prospect") ?? flagText(args, "prospect"))?.trim();
+    const campaignId = flagText(args, "campaign")?.trim();
+    if (targetKind) params.set("targetKind", targetKind);
+    if (assetId) params.set("assetId", assetId);
+    if (prospectId) params.set("prospectId", prospectId);
+    if (campaignId) params.set("campaignId", campaignId);
+    const qs = params.toString() ? `?${params.toString()}` : "";
+    printOutput(await apiRequest(config2, { pathname: `/api/v1/short-links${qs}` }), config2.output);
+    return true;
+  }
+  if (action === "create") {
+    assertFlags(args, "short-links create", COMMAND_SHAPES["short-links create"]);
+    const assetId = flagText(args, "asset")?.trim();
+    const destinationUrl = flagText(args, "url")?.trim();
+    if (!assetId && !destinationUrl) {
+      throw new UsageError("Provide --asset <asset-id> or --url <destination-url>.");
+    }
+    const targetKind = optionalEnumFlag(args, "type", SHORT_LINK_TARGET_FLAGS);
+    const sharingMode = optionalEnumFlag(args, "sharing", SHORT_LINK_SHARING_FLAGS);
+    const prospectId = (flagText(args, "recipient-prospect") ?? flagText(args, "prospect"))?.trim();
+    const campaignId = flagText(args, "campaign")?.trim();
+    const stepKey = flagText(args, "step")?.trim();
+    const body = {
+      ...assetId ? { assetId } : {},
+      ...destinationUrl ? { destinationUrl } : {},
+      ...targetKind ? { targetKind } : {},
+      ...sharingMode ? { sharingMode } : {},
+      ...prospectId ? { prospectId } : {},
+      ...campaignId ? { campaignId } : {},
+      ...stepKey ? { stepKey } : {}
+    };
+    printOutput(await apiRequest(config2, { method: "POST", pathname: "/api/v1/short-links", body }), config2.output);
+    return true;
+  }
+  if (action === "clicks" && arg1) {
+    assertFlags(args, "short-links clicks", COMMAND_SHAPES["short-links clicks"]);
+    const pathname = `/api/v1/short-links/${encodeURIComponent(arg1)}/clicks`;
+    printOutput(await apiRequest(config2, { pathname }), config2.output);
+    return true;
+  }
+  if (action === "rollups") {
+    assertFlags(args, "short-links rollups", COMMAND_SHAPES["short-links rollups"]);
+    printOutput(await apiRequest(config2, { pathname: "/api/v1/short-links/rollups" }), config2.output);
+    return true;
+  }
+  if (action === "clicks") {
+    throw new UsageError(`Missing short-link id: short-links clicks <id> (got ${nonEmptyFlag(args, "id")})`);
+  }
+  return false;
 }
 
 // ../omalab/exo/app/src/surfaces/cli/commands/signals.ts
@@ -22301,7 +22577,7 @@ async function main(argv) {
   if (missing !== void 0) throw new UsageError(missing);
   const config2 = resolveConfig(args);
   const command = [group, action, arg1];
-  const handled = await runConnectCommand(args, config2, command) || await runWakeCommand(args, config2, command) || await runIdentityCommand(args, config2, command) || await runWorkspacesCommand(args, config2, command) || await runAgentsCommand(args, config2, command) || await runOutboxCommand(args, config2, command) || await runInboxCommand(args, config2, command) || await runPlaybookCommand(args, config2, command) || await runCampaignCommand(args, config2, command) || await runParticipationCommand(args, config2, command) || await runProfilesCommand(args, config2, command) || await runProspectsCommand(args, config2, command) || await runEngagementCommand(args, config2, command) || await runGovernanceCommand(args, config2, command) || await runAudiencesCommand(args, config2, command) || await runOffersCommand(args, config2, command) || await runSignalsCommand(args, config2, command) || await runSkillsCommand(args, config2, command) || await runToolCallsCommand(args, config2, command) || await runToolsCommand(args, config2, command) || await runPlatformCommand(args, config2, command) || await runCallCommand(args, config2, command);
+  const handled = await runConnectCommand(args, config2, command) || await runWakeCommand(args, config2, command) || await runIdentityCommand(args, config2, command) || await runWorkspacesCommand(args, config2, command) || await runAgentsCommand(args, config2, command) || await runOutboxCommand(args, config2, command) || await runInboxCommand(args, config2, command) || await runPlaybookCommand(args, config2, command) || await runCampaignCommand(args, config2, command) || await runParticipationCommand(args, config2, command) || await runProfilesCommand(args, config2, command) || await runProspectsCommand(args, config2, command) || await runEngagementCommand(args, config2, command) || await runGovernanceCommand(args, config2, command) || await runAudiencesCommand(args, config2, command) || await runOffersCommand(args, config2, command) || await runAssetsCommand(args, config2, command) || await runShortLinksCommand(args, config2, command) || await runSignalsCommand(args, config2, command) || await runSkillsCommand(args, config2, command) || await runToolCallsCommand(args, config2, command) || await runToolsCommand(args, config2, command) || await runPlatformCommand(args, config2, command) || await runCallCommand(args, config2, command);
   if (handled) return 0;
   printHelp();
   throw new UsageError(`Unknown command: ${[group, action].filter(Boolean).join(" ")}`);
