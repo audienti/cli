@@ -20055,8 +20055,8 @@ var errorEnvelope = external_exports.object({
 }).strict();
 
 // app/src/domain/cli-version.ts
-var LATEST_CLI_VERSION = "0.4.1";
-var LLMS_TXT_VERSION = "2026-11-29.2";
+var LATEST_CLI_VERSION = "0.4.2";
+var LLMS_TXT_VERSION = "2026-12-01.2";
 
 // app/src/surfaces/cli/http-client.ts
 var HUMAN_ONLY = "This command needs a person's token; a token bound to an agent cannot run it.";
@@ -20109,16 +20109,18 @@ async function unwrapEnvelope(res) {
   if (!res.ok) throw new ApiTransportError(res.status, "a success envelope arrived with a failure status");
   return envelope.data;
 }
-var REQUEST_TIMEOUT_MS = 15e3;
+var REQUEST_TIMEOUT_MS = 3e4;
+var TOOL_CALL_TIMEOUT_MS = 9e4;
 var USER_AGENT = `audienti-cli/${LATEST_CLI_VERSION}`;
 async function apiRequest(config2, request) {
   const headers = { Accept: "application/json", "User-Agent": USER_AGENT };
   if (request.auth !== false && config2.token) headers["Authorization"] = `Bearer ${config2.token}`;
   if (request.body !== void 0) headers["Content-Type"] = "application/json";
+  const timeoutMs = request.pathname.startsWith("/api/v1/tool-calls") ? TOOL_CALL_TIMEOUT_MS : REQUEST_TIMEOUT_MS;
   const res = await fetch(`${config2.apiUrl.replace(/\/$/, "")}${request.pathname}`, {
     method: request.method ?? "GET",
     headers,
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
     ...request.body !== void 0 ? { body: JSON.stringify(request.body) } : {}
   });
   return unwrapEnvelope(res);
@@ -20485,6 +20487,7 @@ var HELP_TEXT = [
   "  audienti short-links list [--type <guide|offer|demo|other>] [--asset <id>] [--recipient-prospect <id>] [--json]",
   "  audienti short-links create (--asset <id>|--url <url>) [--type <type>] [--sharing <personal|shared>] [--recipient-prospect <id>] [--campaign <id>] [--step <key>] [--json]",
   "  audienti short-links clicks <short-link-id> [--json]",
+  "  audienti short-links preview <short-link-id> [--json]      # non-logging destination verify",
   "  audienti short-links rollups [--json]",
   "  audienti signals list <campaign-id> [--json]",
   "  audienti signals create <campaign-id> --kind <topic|profile|question> --name <name> --file <config.json> [--abm <domains>] [--json]",
@@ -20721,6 +20724,7 @@ var SHAPES = {
     maxPositionals: 2
   },
   "short-links clicks": { maxPositionals: 3 },
+  "short-links preview": { maxPositionals: 3 },
   "short-links rollups": { maxPositionals: 2 },
   "campaign assets": { values: ["asset"], switches: ["post-reply-only"], maxPositionals: 5 },
   "signals list": { maxPositionals: 3 },
@@ -22088,13 +22092,19 @@ async function runShortLinksCommand(args, config2, [group, action, arg1]) {
     printOutput(await apiRequest(config2, { pathname }), config2.output);
     return true;
   }
+  if (action === "preview" && arg1) {
+    assertFlags(args, "short-links preview", COMMAND_SHAPES["short-links preview"]);
+    const pathname = `/api/v1/short-links/${encodeURIComponent(arg1)}/preview`;
+    printOutput(await apiRequest(config2, { pathname }), config2.output);
+    return true;
+  }
   if (action === "rollups") {
     assertFlags(args, "short-links rollups", COMMAND_SHAPES["short-links rollups"]);
     printOutput(await apiRequest(config2, { pathname: "/api/v1/short-links/rollups" }), config2.output);
     return true;
   }
-  if (action === "clicks") {
-    throw new UsageError(`Missing short-link id: short-links clicks <id> (got ${nonEmptyFlag(args, "id")})`);
+  if (action === "clicks" || action === "preview") {
+    throw new UsageError(`Missing short-link id: short-links ${action} <id> (got ${nonEmptyFlag(args, "id")})`);
   }
   return false;
 }
