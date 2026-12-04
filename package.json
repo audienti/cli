@@ -1,27 +1,17 @@
 {
   "name": "@audienti/cli",
-  "version": "0.1.145",
-  "description": "Agent-first command-line client for Audienti.",
-  "type": "module",
+  "version": "0.4.6",
+  "description": "Official Audienti CLI (`audienti` / `tofu`) — agent & operator control plane for https://app.audienti.com.",
+  "license": "MIT",
+  "type": "commonjs",
   "bin": {
-    "audienti": "./bin/audienti.js",
-    "audienti-mcp": "./bin/audienti-mcp.js"
+    "audienti": "bin/tofu.js",
+    "tofu": "bin/tofu.js"
   },
   "files": [
-    "bin/",
-    "src/",
-    "skills/",
-    ".mcp.json",
-    "install",
-    "README.md",
-    "LICENSE",
-    "CHANGELOG.md"
+    "bin/tofu.js",
+    "README.md"
   ],
-  "scripts": {
-    "test": "node --test test/*.test.js",
-    "verify": "node scripts/verify-package.mjs",
-    "check": "npm run verify && npm test"
-  },
   "engines": {
     "node": ">=20"
   },
@@ -29,17 +19,7 @@
     "type": "git",
     "url": "git+https://github.com/audienti/cli.git"
   },
-  "homepage": "https://github.com/audienti/cli#readme",
-  "bugs": {
-    "url": "https://github.com/audienti/cli/issues"
-  },
-  "license": "SEE LICENSE IN LICENSE",
-  "keywords": [
-    "audienti",
-    "cli",
-    "agents",
-    "go-to-market"
-  ],
+  "homepage": "https://app.audienti.com/llms.txt",
   "publishConfig": {
     "access": "public"
   }
