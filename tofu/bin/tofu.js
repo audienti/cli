@@ -843,10 +843,10 @@ function mergeDefs(...defs) {
 function cloneDef(schema) {
   return mergeDefs(schema._zod.def);
 }
-function getElementAtPath(obj, path6) {
-  if (!path6)
+function getElementAtPath(obj, path7) {
+  if (!path7)
     return obj;
-  return path6.reduce((acc, key) => acc?.[key], obj);
+  return path7.reduce((acc, key) => acc?.[key], obj);
 }
 function promiseAllObject(promisesObj) {
   const keys = Object.keys(promisesObj);
@@ -1186,11 +1186,11 @@ function explicitlyAborted(x, startIndex = 0) {
   }
   return false;
 }
-function prefixIssues(path6, issues) {
+function prefixIssues(path7, issues) {
   return issues.map((iss) => {
     var _a3;
     (_a3 = iss).path ?? (_a3.path = []);
-    iss.path.unshift(path6);
+    iss.path.unshift(path7);
     return iss;
   });
 }
@@ -1652,16 +1652,16 @@ function flattenError(error62, mapper = (issue2) => issue2.message) {
 }
 function formatError(error62, mapper = (issue2) => issue2.message) {
   const fieldErrors = { _errors: [] };
-  const processError = (error63, path6 = []) => {
+  const processError = (error63, path7 = []) => {
     for (const issue2 of error63.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }, [...path6, ...issue2.path]));
+        issue2.errors.map((issues) => processError({ issues }, [...path7, ...issue2.path]));
       } else if (issue2.code === "invalid_key") {
-        processError({ issues: issue2.issues }, [...path6, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path7, ...issue2.path]);
       } else if (issue2.code === "invalid_element") {
-        processError({ issues: issue2.issues }, [...path6, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path7, ...issue2.path]);
       } else {
-        const fullpath = [...path6, ...issue2.path];
+        const fullpath = [...path7, ...issue2.path];
         if (fullpath.length === 0) {
           fieldErrors._errors.push(mapper(issue2));
         } else {
@@ -1700,17 +1700,17 @@ function formatError(error62, mapper = (issue2) => issue2.message) {
 }
 function treeifyError(error62, mapper = (issue2) => issue2.message) {
   const result = { errors: [] };
-  const processError = (error63, path6 = []) => {
+  const processError = (error63, path7 = []) => {
     var _a3;
     for (const issue2 of error63.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }, [...path6, ...issue2.path]));
+        issue2.errors.map((issues) => processError({ issues }, [...path7, ...issue2.path]));
       } else if (issue2.code === "invalid_key") {
-        processError({ issues: issue2.issues }, [...path6, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path7, ...issue2.path]);
       } else if (issue2.code === "invalid_element") {
-        processError({ issues: issue2.issues }, [...path6, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path7, ...issue2.path]);
       } else {
-        const fullpath = [...path6, ...issue2.path];
+        const fullpath = [...path7, ...issue2.path];
         if (fullpath.length === 0) {
           result.errors.push(mapper(issue2));
           continue;
@@ -1749,8 +1749,8 @@ function treeifyError(error62, mapper = (issue2) => issue2.message) {
 }
 function toDotPath(_path) {
   const segs = [];
-  const path6 = _path.map((seg) => typeof seg === "object" ? seg.key : seg);
-  for (const seg of path6) {
+  const path7 = _path.map((seg) => typeof seg === "object" ? seg.key : seg);
+  for (const seg of path7) {
     if (typeof seg === "number")
       segs.push(`[${seg}]`);
     else if (typeof seg === "symbol")
@@ -18888,13 +18888,13 @@ function resolveRef(ref, ctx) {
   if (!ref.startsWith("#")) {
     throw new Error("External $ref is not supported, only local refs (#/...) are allowed");
   }
-  const path6 = ref.slice(1).split("/").filter(Boolean);
-  if (path6.length === 0) {
+  const path7 = ref.slice(1).split("/").filter(Boolean);
+  if (path7.length === 0) {
     return ctx.rootSchema;
   }
   const defsKey = ctx.version === "draft-2020-12" ? "$defs" : "definitions";
-  if (path6[0] === defsKey) {
-    const key = path6[1] === void 0 ? void 0 : decodeJSONPointerSegment(path6[1]);
+  if (path7[0] === defsKey) {
+    const key = path7[1] === void 0 ? void 0 : decodeJSONPointerSegment(path7[1]);
     if (!key || !ctx.defs[key]) {
       throw new Error(`Reference not found: ${ref}`);
     }
@@ -19985,6 +19985,7 @@ function resolveConfig(args) {
 var import_node_fs2 = require("node:fs");
 var import_node_path2 = __toESM(require("node:path"), 1);
 var MAX_JSON_FILE_BYTES = 1024 * 1024;
+var MAX_BINARY_FILE_BYTES = 10 * 1024 * 1024;
 function isEnvFileName(filePath) {
   return import_node_path2.default.basename(filePath).startsWith(".env");
 }
@@ -20003,8 +20004,8 @@ function resolveReadable(flag, filePath) {
   if (isEnvFileName(resolved)) throw refusedEnvFile(flag, filePath);
   return resolved;
 }
-function tooLarge(flag, filePath) {
-  return new UsageError(`--${flag} file ${filePath} is larger than ${String(MAX_JSON_FILE_BYTES)} bytes.`);
+function tooLarge(flag, filePath, limit = MAX_JSON_FILE_BYTES) {
+  return new UsageError(`--${flag} file ${filePath} is larger than ${String(limit)} bytes.`);
 }
 function readTextFile(flag, filePath) {
   const resolved = resolveReadable(flag, filePath);
@@ -20032,6 +20033,22 @@ function readJsonObjectFile(flag, filePath) {
   if (!isRecord(parsed)) throw new UsageError(`--${flag} file ${filePath} must hold a JSON object.`);
   return parsed;
 }
+function readBinaryFile(flag, filePath) {
+  const resolved = resolveReadable(flag, filePath);
+  let bytes;
+  try {
+    const stats = (0, import_node_fs2.statSync)(resolved);
+    if (!stats.isFile()) throw new UsageError(`--${flag} cannot read ${filePath}: not a regular file.`);
+    if (stats.size > MAX_BINARY_FILE_BYTES) throw tooLarge(flag, filePath, MAX_BINARY_FILE_BYTES);
+    bytes = (0, import_node_fs2.readFileSync)(resolved);
+  } catch (error62) {
+    if (error62 instanceof UsageError || !(error62 instanceof Error)) throw error62;
+    throw new UsageError(`--${flag} cannot read ${filePath}: ${error62.message}`);
+  }
+  if (bytes.byteLength < 1) throw new UsageError(`--${flag} file ${filePath} is empty.`);
+  if (bytes.byteLength > MAX_BINARY_FILE_BYTES) throw tooLarge(flag, filePath, MAX_BINARY_FILE_BYTES);
+  return { filename: import_node_path2.default.basename(filePath), bytes };
+}
 
 // app/src/application/contracts/envelope.ts
 var jsonObject = external_exports.record(external_exports.string(), external_exports.unknown());
@@ -20055,8 +20072,8 @@ var errorEnvelope = external_exports.object({
 }).strict();
 
 // app/src/domain/cli-version.ts
-var LATEST_CLI_VERSION = "0.4.2";
-var LLMS_TXT_VERSION = "2026-12-01.2";
+var LATEST_CLI_VERSION = "0.4.5";
+var LLMS_TXT_VERSION = "2026-12-02.2";
 
 // app/src/surfaces/cli/http-client.ts
 var HUMAN_ONLY = "This command needs a person's token; a token bound to an agent cannot run it.";
@@ -20125,6 +20142,19 @@ async function apiRequest(config2, request) {
   });
   return unwrapEnvelope(res);
 }
+async function uploadSignedBinary(config2, input2) {
+  const target = new URL(input2.uploadUrl, config2.apiUrl).toString();
+  const headers = new Headers({ Accept: "application/json", "User-Agent": USER_AGENT });
+  for (const [key, value] of Object.entries(input2.headers ?? {})) headers.set(key, value);
+  headers.set("Content-Type", input2.contentType);
+  const res = await fetch(target, {
+    method: "PUT",
+    headers,
+    signal: AbortSignal.timeout(TOOL_CALL_TIMEOUT_MS),
+    body: new Uint8Array(input2.bytes)
+  });
+  return unwrapEnvelope(res);
+}
 
 // app/src/domain/tools/kinds.ts
 var TOOL_CALL_STATUSES = ["running", "succeeded", "failed"];
@@ -20144,97 +20174,6 @@ var INBOX_KINDS = [
 ];
 var INBOX_STATUSES = ["waiting", "answered", "dismissed"];
 
-// app/src/domain/capabilities/catalog.ts
-var MINUTES = 60;
-var OPERATOR_LEASE = 60 * MINUTES;
-var both = ["email", "linkedin"];
-var linkedin = ["linkedin"];
-var email3 = ["email"];
-var web = ["web"];
-function read(providers, leaseUnitSeconds) {
-  return { access: "read", providers, leaseUnitSeconds };
-}
-function write(providers, leaseUnitSeconds) {
-  return { access: "write", providers, leaseUnitSeconds };
-}
-function send(providers, leaseUnitSeconds) {
-  return { access: "send", providers, leaseUnitSeconds };
-}
-function agent(id, reach, summary) {
-  const row = { id, actor: "agent", summary, ...reach };
-  return row;
-}
-function tool(row, vendor) {
-  const via = "audienti";
-  return { ...row, via, vendor };
-}
-function operator(id, summary) {
-  const row = { id, actor: "operator", providers: [], summary, leaseUnitSeconds: OPERATOR_LEASE };
-  return row;
-}
-var CAPABILITY_CATALOG = [
-  agent("people.search", read(both, 30), "Find people from audience filters or a question"),
-  agent("people.discover", read(both, 30), "Find look-alikes from a seed person or company"),
-  agent("person.profiles.discover", read(both, 30), "Expand one person into their other profiles"),
-  agent("companies.search", read(linkedin, 30), "Find companies from filters"),
-  agent("company.enrich", read(linkedin, 30), "Fill size, industry, location, site"),
-  agent("company.posts.list", read(linkedin, 30), "What a company page has posted"),
-  agent("profile.read", read(linkedin, 30), "Fetch one profile by URL or handle"),
-  agent("profile.enrich", read(both, 30), "Fill title, company, location, history from one handle"),
-  agent("profile.find", read(email3, 30), "Find a person's handle on this provider"),
-  agent("profile.verify", read(email3, 30), "Check the handle is live and deliverable"),
-  tool(agent("prospect.enrich", read(both, 30), "Fill in a person's headline, location, title and jobs"), "prospeo"),
-  tool(agent("email.verify", read(email3, 30), "Check an email address can receive mail"), "zerobounce"),
-  tool(agent("email.find", read(both, 30), "Find a person's work email"), "prospeo"),
-  tool(agent("mobile.find", read(both, 30), "Find a person's mobile number"), "prospeo"),
-  agent("profile.posts.list", read(linkedin, 30), "What this profile has posted"),
-  agent("profile.comments.list", read(linkedin, 30), "Comments this profile wrote on others' posts"),
-  agent("profile.reactions.list", read(linkedin, 30), "Reactions this profile gave"),
-  agent("profile.message.send", send(both, 5 * MINUTES), "Send an approved message"),
-  agent("profile.inbox.read", read(both, 60), "Watch the user's inbox for replies"),
-  agent("profile.message.draft", write(both, 5 * MINUTES), "Write a message for the user to approve before it goes"),
-  agent("profile.reply.classify", read(both, 60), "Sort a reply by what the person said"),
-  agent(
-    "profile.invitations.read",
-    read(linkedin, 60),
-    "Read the user's sent invitations, to see which were accepted or closed"
-  ),
-  agent("profile.invitations.received", read(linkedin, 60), "Read the invitations people sent to the user"),
-  agent("profile.inmail.send", send(linkedin, 5 * MINUTES), "Send an approved InMail"),
-  agent("profile.connection.request", send(linkedin, 5 * MINUTES), "Send a connection request without a note"),
-  agent("profile.connection.request_with_note", send(linkedin, 5 * MINUTES), "Send a connection request with a note"),
-  agent("profile.connection.accept", send(linkedin, 2 * MINUTES), "Accept a received connection request"),
-  agent("profile.connection.withdraw", send(linkedin, 2 * MINUTES), "Withdraw a pending request"),
-  agent("profile.follow", send(linkedin, 2 * MINUTES), "Follow a person or company"),
-  agent("profile.unfollow", send(linkedin, 2 * MINUTES), "Unfollow"),
-  agent("profile.visit", read(linkedin, 2 * MINUTES), "Visit a profile as a person would"),
-  agent("profile.views.read", read(linkedin, 60), "Read who viewed the user's profile"),
-  agent("topic.track", read(linkedin, 30), "Track a topic for signals"),
-  agent("posts.search", read(linkedin, 30), "Find posts about a topic"),
-  tool(agent("location.find", read(linkedin, 15), "Find a LinkedIn location"), "harvest"),
-  agent("post.read", read(linkedin, 30), "Fetch one post with its type"),
-  agent("post.comments.list", read(linkedin, 30), "Who commented, and what they said"),
-  agent("post.reactions.list", read(linkedin, 30), "Who reacted"),
-  agent("post.comment", send(linkedin, 5 * MINUTES), "Comment as the user"),
-  agent("post.react", send(linkedin, 2 * MINUTES), "React as the user"),
-  agent("post.publish", send(linkedin, 10 * MINUTES), "Publish a post as the user"),
-  tool(agent("web.search", read(web, 15), "Search the web"), "serper"),
-  agent("web.page.read", read(web, 30), "Read one page"),
-  agent("provider.call", read(web, 20), "Call a provider tool"),
-  agent("owner.notify", send(email3, 60), "Reach the user on their own channel"),
-  agent(
-    "handtask.prepare",
-    write(both, 10 * MINUTES),
-    "Prepare a step a person does by hand: script, note text, outline, gift choice"
-  ),
-  operator("action.approve", "Approve a prepared action, as is or edited"),
-  operator("action.reject", "Reject a prepared action"),
-  operator("question.answer", "Answer a question from an agent or a playbook"),
-  operator("account.reconnect", "Sign a connected account back in"),
-  operator("agent.check", "Look at an agent that stopped answering"),
-  operator("capability.cover", "Connect an agent that covers a capability nobody covers")
-];
-
 // app/src/domain/queues/outbox-kinds.ts
 var OUTBOX_KINDS = [
   "research_prospect",
@@ -20252,12 +20191,6 @@ var DEFAULT_FAILURE_POLICY = {
   deadlineMs: 24 * 60 * 60 * 1e3
 };
 var DEFAULT_LEASE_UNIT_MS = 5 * 60 * 1e3;
-var OUTREACH_CAPABILITIES = /* @__PURE__ */ new Set([
-  "profile.message.draft",
-  "skill.prospect-writing",
-  "skill.prospect-action",
-  ...CAPABILITY_CATALOG.filter((entry) => entry.actor === "agent" && entry.access === "send").map((entry) => entry.id)
-]);
 
 // app/src/domain/playbooks/business-calendar.ts
 var CALENDAR_COUNTRIES = ["US", "CA", "GB", "AU", "DE", "FR", "IE", "NL", "SG", "IN"];
@@ -20276,7 +20209,23 @@ var ASSET_TYPES = [
   "other"
 ];
 var ASSET_STATUSES = ["proposed", "approved", "retired"];
-var CAMPAIGN_ASSET_MODES = ["pin", "exclude"];
+
+// app/src/domain/posts/kinds.ts
+var CAMPAIGN_POST_STATUSES = [
+  "draft",
+  "waiting_approval",
+  "scheduled",
+  "publishing",
+  "live",
+  "paused",
+  "closed",
+  "failed"
+];
+var POST_APPROVAL_MODES = ["inherit_account", "ask", "auto"];
+var POST_GATE_MODES = ["ask", "auto"];
+var POST_LISTENING_ACTIONS = ["pause", "resume", "close"];
+var POST_IMAGE_OPTIONS = ["agent_creates", "upload_own", "text_only"];
+var POST_ENGAGER_FILTERS = ["all", "icp", "doc_sent", "not_fit", "replied"];
 
 // app/src/domain/short-links/short-link-types.ts
 var SHORT_LINK_TARGET_KINDS = ["guide", "offer", "demo", "other"];
@@ -20336,7 +20285,8 @@ var DISCOVERY_SCHEDULE_SET = {
 var SIGNAL_KIND_SET = {
   topic: true,
   profile: true,
-  question: true
+  question: true,
+  post_engagement: true
 };
 var SIGNAL_QUALIFICATION_STATUS_SET = {
   pending_fit: true,
@@ -20377,9 +20327,21 @@ var SIMULATION_SCENARIO_FLAGS = Object.keys(SIMULATION_SCENARIO_SET);
 var SIMULATION_COUNTRY_FLAGS = [...CALENDAR_COUNTRIES];
 var ASSET_TYPE_FLAGS = [...ASSET_TYPES];
 var ASSET_STATUS_FLAGS = [...ASSET_STATUSES];
-var CAMPAIGN_ASSET_MODE_FLAGS = [...CAMPAIGN_ASSET_MODES];
 var SHORT_LINK_TARGET_FLAGS = [...SHORT_LINK_TARGET_KINDS];
+var PACING_PRESET_SET = {
+  conservative: true,
+  standard: true,
+  aggressive: true,
+  custom: true
+};
+var PACING_PRESET_FLAGS = Object.keys(PACING_PRESET_SET);
 var SHORT_LINK_SHARING_FLAGS = [...SHORT_LINK_SHARING_MODES];
+var CAMPAIGN_POST_STATUS_FLAGS = [...CAMPAIGN_POST_STATUSES];
+var POST_APPROVAL_MODE_FLAGS = [...POST_APPROVAL_MODES];
+var POST_GATE_MODE_FLAGS = [...POST_GATE_MODES];
+var POST_IMAGE_OPTION_FLAGS = [...POST_IMAGE_OPTIONS];
+var POST_ENGAGER_FILTER_FLAGS = [...POST_ENGAGER_FILTERS];
+var POST_LISTENING_ACTION_FLAGS = [...POST_LISTENING_ACTIONS];
 
 // app/src/surfaces/cli/output.ts
 var TOKEN_SOURCE = [
@@ -20437,7 +20399,7 @@ var HELP_TEXT = [
   `  audienti campaign list [--status <${CAMPAIGN_STATUS_FILTERS.join("|")}>] [--json]`,
   "  audienti campaign show <campaign-id> [--json]",
   "  audienti campaign status <campaign-id> [--json]",
-  "  audienti campaign edit <campaign-id> [--name <name>] [--offer <offer>] [--automation <mode>] [--json]",
+  "  audienti campaign edit <campaign-id> [--name <name>] [--offer <offer>] [--automation <mode>] [--tone-override <text>] [--json]",
   "  audienti campaign audience <campaign-id> <audience-id-or-name> [--json]",
   "  audienti campaign prepare <campaign-id> [--json]   (agents may prepare finding_only campaigns)",
   "  audienti campaign run-discovery <campaign-id> [--json]   (alias for `signals run <campaign-id>`)",
@@ -20489,6 +20451,28 @@ var HELP_TEXT = [
   "  audienti short-links clicks <short-link-id> [--json]",
   "  audienti short-links preview <short-link-id> [--json]      # non-logging destination verify",
   "  audienti short-links rollups [--json]",
+  "  audienti dispatches list [--status <status>] [--prospect <prospect-id>] [--json]",
+  "  audienti dispatches execute (--body '<json>' | --file <dispatch.json>) [--json]   (fenced outbound send)",
+  "  audienti dispatches reconcile <dispatch-id> [--escalate] [--json]",
+  "  audienti accounts check <account-id> [--json]   (live connection health check + webhook heartbeat)",
+  "  audienti settings workspace [--timezone <iana>] [--hours <json|inherit>] [--about-company <text>] [--json]",
+  "  audienti settings me [--timezone <iana>] [--hours <json|inherit>] [--about-you <text>] [--tone <text>] [--booking-link <url>] [--signature <text>] [--json]",
+  "  audienti settings sender-context [--user <id>] [--campaign <id>] [--json]",
+  "  audienti settings account <account-id> [--timezone <iana>] [--hours <json|inherit>] [--daily-target <n>] [--daily-max <n>] [--pacing-preset <conservative|standard|aggressive|custom>] [--max-per-hour <1..120|clear>] [--pacing-config <json|clear>] [--json]",
+  "  audienti content rules [--provider linkedin] [--json]",
+  "  audienti media upload [<file>] [--file <path>] [--filename <name> --mime-type <mime> --byte-size <n>] [--json]",
+  "  audienti post slots --account <connected-account-id> [--count <n>] [--json]",
+  "  audienti post list --campaign <campaign-id> [--status <status>] [--limit <n>] [--json]",
+  "  audienti post show <post-id> --campaign <campaign-id> [--json]",
+  "  audienti post create --campaign <campaign-id> --body <text> [--title <text>] [--terms <csv>] [--image <upload-id>] [--scheduled-for <iso>] [--json]",
+  "  audienti post update <post-id> --campaign <campaign-id> [--title <text>] [--body <text>] [--terms <csv>] [--image <upload-id>] [--scheduled-for <iso>] [--json]",
+  "  audienti post request-draft --campaign <campaign-id> --brief <text> [--image-option <agent_creates|upload_own|text_only>] [--terms <csv>] [--json]",
+  "  audienti post track --campaign <campaign-id> --url <url> [--terms <csv>] [--json]",
+  "  audienti post submit <post-id> --campaign <campaign-id> [--json]",
+  `  audienti post gate --campaign <campaign-id> --mode <ask|auto> [--json]   ${PERSON}`,
+  "  audienti post engagers <post-id> --campaign <campaign-id> [--filter <all|icp|doc_sent|not_fit|replied>] [--json]",
+  "  audienti post sync <post-id> --campaign <campaign-id> [--json]",
+  "  audienti post listening <post-id> --campaign <campaign-id> --action <pause|resume|close> [--json]",
   "  audienti signals list <campaign-id> [--json]",
   "  audienti signals create <campaign-id> --kind <topic|profile|question> --name <name> --file <config.json> [--abm <domains>] [--json]",
   "  audienti signals update <campaign-id> <signal-id> [--name <name>] [--active <true|false>] [--file <config.json>] [--abm <domains>] [--json]",
@@ -20646,7 +20630,10 @@ var SHAPES = {
   "campaign list": { values: ["status"], maxPositionals: 2 },
   "campaign show": { maxPositionals: 3 },
   "campaign status": { maxPositionals: 3 },
-  "campaign edit": { values: ["name", "offer", "offer-id", "automation", "schedule"], maxPositionals: 3 },
+  "campaign edit": {
+    values: ["name", "offer", "offer-id", "tone-override", "automation", "schedule"],
+    maxPositionals: 3
+  },
   "campaign audience": { maxPositionals: 4 },
   "campaign prepare": { maxPositionals: 3 },
   "campaign run-discovery": { maxPositionals: 3 },
@@ -20750,8 +20737,69 @@ var SHAPES = {
   "conversations list": { values: ["prospect"], maxPositionals: 2 },
   "conversations show": { maxPositionals: 3 },
   "conversations reply": { values: ["text", "subject", "idempotency-key"], maxPositionals: 3 },
-  "dispatches list": { values: ["status"], maxPositionals: 2 },
+  "dispatches list": { values: ["status", "prospect"], maxPositionals: 2 },
+  "dispatches execute": { values: ["body", "file"], maxPositionals: 2 },
   "dispatches reconcile": { switches: ["escalate"], maxPositionals: 3 },
+  "accounts check": { maxPositionals: 3 },
+  "settings workspace": { values: ["timezone", "hours", "about-company"], maxPositionals: 2 },
+  "settings me": {
+    values: ["timezone", "hours", "about-you", "tone", "booking-link", "signature"],
+    maxPositionals: 2
+  },
+  "settings sender-context": { values: ["user", "campaign"], maxPositionals: 2 },
+  "settings account": {
+    values: ["timezone", "hours", "daily-target", "daily-max", "pacing-preset", "max-per-hour", "pacing-config"],
+    maxPositionals: 3
+  },
+  "content rules": { values: ["provider"], maxPositionals: 2 },
+  "media upload": { values: ["file", "filename", "mime-type", "byte-size", "purpose"], maxPositionals: 3 },
+  "post slots": { values: ["account", "count"], maxPositionals: 2 },
+  "post list": { values: ["campaign", "status", "limit"], maxPositionals: 2 },
+  "post show": { values: ["campaign"], maxPositionals: 3 },
+  "post create": {
+    values: [
+      "campaign",
+      "title",
+      "body",
+      "terms",
+      "delivery-template",
+      "scheduled-for",
+      "account",
+      "asset",
+      "image",
+      "approval-mode",
+      "file"
+    ],
+    maxPositionals: 2
+  },
+  "post update": {
+    values: [
+      "campaign",
+      "title",
+      "body",
+      "terms",
+      "delivery-template",
+      "scheduled-for",
+      "asset",
+      "image",
+      "approval-mode",
+      "file"
+    ],
+    maxPositionals: 3
+  },
+  "post request-draft": {
+    values: ["campaign", "brief", "image-option", "scheduled-for", "terms", "asset", "account"],
+    maxPositionals: 2
+  },
+  "post track": {
+    values: ["campaign", "url", "title", "terms", "account", "asset", "delivery-template"],
+    maxPositionals: 2
+  },
+  "post submit": { values: ["campaign"], maxPositionals: 3 },
+  "post gate": { values: ["campaign", "mode"], maxPositionals: 2 },
+  "post engagers": { values: ["campaign", "filter", "limit"], maxPositionals: 3 },
+  "post sync": { values: ["campaign"], maxPositionals: 3 },
+  "post listening": { values: ["campaign", "action"], maxPositionals: 3 },
   call: { values: ["outbox-item", "work-item"], maxPositionals: 3 }
 };
 var COMMAND_SHAPES = SHAPES;
@@ -20776,8 +20824,10 @@ var LIST_BY_DEFAULT = /* @__PURE__ */ new Set([
   "short-links",
   "proxy",
   "conversations",
-  "dispatches"
+  "dispatches",
+  "post"
 ]);
+var OPTIONAL_THIRD_POSITIONAL = /* @__PURE__ */ new Set(["media upload"]);
 function isCommandName(name) {
   return Object.hasOwn(COMMAND_SHAPES, name);
 }
@@ -20793,7 +20843,9 @@ function missingPositional(positionals) {
     const missing = positionals[1] === void 0 ? "<tool-id>" : positionals[2] === void 0 ? "'<json>'" : void 0;
     return missing === void 0 ? void 0 : `Missing ${missing}: tofu call <tool-id> '<json>'`;
   }
-  if (selected === void 0 || selected.shape.maxPositionals < 3 || positionals[2] !== void 0) return void 0;
+  if (selected === void 0 || selected.shape.maxPositionals < 3 || positionals[2] !== void 0 || OPTIONAL_THIRD_POSITIONAL.has(selected.name)) {
+    return void 0;
+  }
   const placeholder = selected.name === "config set-api-url" ? "<url>" : "<id>";
   return `Missing ${placeholder}: exo ${selected.name} ${placeholder}`;
 }
@@ -20979,6 +21031,16 @@ async function runAudiencesCommand(args, config2, [group, action, arg1]) {
 }
 
 // app/src/surfaces/cli/commands/engagement.ts
+function dispatchExecuteBody(args) {
+  const filePath = flagText(args, "file");
+  const rawBody = flagText(args, "body");
+  if (filePath !== void 0 && rawBody !== void 0) {
+    throw new UsageError("Pass either --body or --file for dispatches execute, not both.");
+  }
+  if (filePath !== void 0) return readJsonObjectFile("file", filePath);
+  if (rawBody !== void 0) return jsonObjectFlag(args, "body");
+  throw new UsageError("dispatches execute requires --body '<json>' or --file <dispatch.json>.");
+}
 async function runConversations(args, config2, [action, arg1]) {
   if (action === void 0 || action === "list") {
     assertFlags(args, "conversations list", COMMAND_SHAPES["conversations list"]);
@@ -21008,9 +21070,19 @@ async function runConversations(args, config2, [action, arg1]) {
 async function runDispatches(args, config2, [action, arg1]) {
   if (action === void 0 || action === "list") {
     assertFlags(args, "dispatches list", COMMAND_SHAPES["dispatches list"]);
+    const params = new URLSearchParams();
     const status = flagText(args, "status");
-    const query = status ? `?status=${encodeURIComponent(status)}` : "";
+    const prospectId = flagText(args, "prospect");
+    if (status) params.set("status", status);
+    if (prospectId) params.set("prospectId", prospectId);
+    const query = params.toString() ? `?${params.toString()}` : "";
     printOutput(await apiRequest(config2, { pathname: `/api/v1/dispatches${query}` }), config2.output);
+    return true;
+  }
+  if (action === "execute") {
+    assertFlags(args, "dispatches execute", COMMAND_SHAPES["dispatches execute"]);
+    const body = dispatchExecuteBody(args);
+    printOutput(await apiRequest(config2, { method: "POST", pathname: "/api/v1/dispatches", body }), config2.output);
     return true;
   }
   if (action === "reconcile" && arg1) {
@@ -21022,9 +21094,19 @@ async function runDispatches(args, config2, [action, arg1]) {
   }
   return false;
 }
+async function runAccounts(args, config2, [action, arg1]) {
+  if (action === "check" && arg1) {
+    assertFlags(args, "accounts check", COMMAND_SHAPES["accounts check"]);
+    const pathname = `/api/v1/accounts/${encodeURIComponent(arg1)}/check`;
+    printOutput(await apiRequest(config2, { method: "POST", pathname }), config2.output);
+    return true;
+  }
+  return false;
+}
 async function runEngagementCommand(args, config2, [group, action, arg1]) {
   if (group === "conversations") return runConversations(args, config2, [action, arg1]);
   if (group === "dispatches") return runDispatches(args, config2, [action, arg1]);
+  if (group === "accounts") return runAccounts(args, config2, [action, arg1]);
   return false;
 }
 
@@ -21224,15 +21306,18 @@ function editBody(args) {
   const offerIsId = rawOffer !== void 0 && audienceUuid.safeParse(rawOffer).success;
   const offerId = explicitOfferId ?? (offerIsId ? rawOffer : void 0);
   const offer = offerIsId ? void 0 : rawOffer;
+  const rawTone = flagText(args, "tone-override");
+  const toneOverride = rawTone === void 0 ? void 0 : rawTone.trim() === "" ? null : rawTone.trim();
   const automationMode = optionalEnumFlag(args, "automation", CAMPAIGN_AUTOMATION_FLAGS);
   const discoverySchedule = optionalEnumFlag(args, "schedule", DISCOVERY_SCHEDULE_FLAGS);
-  if (name === void 0 && offer === void 0 && offerId === void 0 && automationMode === void 0 && discoverySchedule === void 0) {
-    throw new UsageError("Provide --name, --offer, --offer-id, --automation, or --schedule.");
+  if (name === void 0 && offer === void 0 && offerId === void 0 && toneOverride === void 0 && automationMode === void 0 && discoverySchedule === void 0) {
+    throw new UsageError("Provide --name, --offer, --offer-id, --tone-override, --automation, or --schedule.");
   }
   return {
     ...name === void 0 ? {} : { name },
     ...offer === void 0 ? {} : { offer },
     ...offerId === void 0 ? {} : { offerId },
+    ...toneOverride === void 0 ? {} : { toneOverride },
     ...automationMode === void 0 ? {} : { automationMode },
     ...discoverySchedule === void 0 ? {} : { discoverySchedule }
   };
@@ -21350,6 +21435,7 @@ function writeSecretJson(filePath, payload) {
   (0, import_node_fs3.mkdirSync)(import_node_path3.default.dirname(filePath), { recursive: true, mode: 448 });
   (0, import_node_fs3.writeFileSync)(filePath, `${JSON.stringify(payload, null, 2)}
 `, { mode: 384 });
+  (0, import_node_fs3.chmodSync)(filePath, 384);
 }
 function readPending(filePath) {
   if (!(0, import_node_fs3.existsSync)(filePath)) {
@@ -21882,13 +21968,15 @@ async function runPlatformCommand(args, config2, [group, action, arg1]) {
       if (!ACCESS_VALUES.some((v) => v === access)) {
         throw new UsageError(`--access must be one of: ${ACCESS_VALUES.join(", ")}`);
       }
+      const payload = flagText(args, "payload") === void 0 ? void 0 : jsonObjectFlag(args, "payload");
       const body = {
         ...agentId === void 0 ? {} : { agentId },
         attemptCount: parsePositiveInt(args, "attempt"),
         idempotencyKey: nonEmptyFlag(args, "idempotency-key"),
         requiredCapability: nonEmptyFlag(args, "capability"),
         access,
-        title: nonEmptyFlag(args, "title")
+        title: nonEmptyFlag(args, "title"),
+        ...payload === void 0 ? {} : { payload }
       };
       const pathname = `/api/v1/outbox/${encodeURIComponent(arg1)}/child-requests`;
       printOutput(await apiRequest(config2, { method: "POST", pathname, body }), config2.output);
@@ -21923,6 +22011,254 @@ async function runPlatformCommand(args, config2, [group, action, arg1]) {
     }
   }
   return false;
+}
+
+// app/src/surfaces/cli/commands/posts.ts
+var import_node_path4 = __toESM(require("node:path"), 1);
+var campaignPostsPath = (campaignId) => `/api/v1/campaigns/${encodeURIComponent(campaignId)}/posts`;
+var postPath = (campaignId, postId) => `${campaignPostsPath(campaignId)}/${encodeURIComponent(postId)}`;
+var MIME_BY_EXTENSION = {
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".gif": "image/gif"
+};
+var stagedUploadResponse = external_exports.object({
+  uploadUrl: external_exports.string().min(1),
+  headers: external_exports.record(external_exports.string(), external_exports.string()).optional()
+});
+function inferMimeType(filePath) {
+  const ext = import_node_path4.default.extname(filePath).toLowerCase();
+  const matched = Object.hasOwn(MIME_BY_EXTENSION, ext) ? MIME_BY_EXTENSION[ext] : void 0;
+  if (matched) return matched;
+  throw new UsageError(
+    `Cannot infer image MIME type from '${filePath}'. Pass --mime-type or use .png, .jpg, .jpeg, .webp, or .gif.`
+  );
+}
+function parseCsvTerms(raw) {
+  if (raw === void 0) return void 0;
+  return raw.split(",").map((item) => item.trim()).filter(Boolean);
+}
+function optionalTextFlag(args, key) {
+  return flagText(args, key) === void 0 ? void 0 : nonEmptyFlag(args, key);
+}
+function buildPostFields(args) {
+  const fromFile = flagText(args, "file") === void 0 ? {} : readJsonObjectFile("file", nonEmptyFlag(args, "file"));
+  const title = optionalTextFlag(args, "title");
+  const body = optionalTextFlag(args, "body");
+  const triggerTerms = parseCsvTerms(flagText(args, "terms"));
+  const deliveryTemplate = optionalTextFlag(args, "delivery-template");
+  const scheduledFor = optionalTextFlag(args, "scheduled-for");
+  const connectedAccountId = optionalTextFlag(args, "account");
+  const assetId = optionalTextFlag(args, "asset");
+  const imageUploadId = optionalTextFlag(args, "image");
+  const approvalMode = optionalEnumFlag(args, "approval-mode", POST_APPROVAL_MODE_FLAGS);
+  return {
+    ...fromFile,
+    ...title === void 0 ? {} : { title },
+    ...body === void 0 ? {} : { body },
+    ...triggerTerms === void 0 ? {} : { triggerTerms },
+    ...deliveryTemplate === void 0 ? {} : { deliveryTemplate },
+    ...scheduledFor === void 0 ? {} : { scheduledFor },
+    ...connectedAccountId === void 0 ? {} : { connectedAccountId },
+    ...assetId === void 0 ? {} : { assetId },
+    ...imageUploadId === void 0 ? {} : { imageUploadId },
+    ...approvalMode === void 0 ? {} : { approvalMode }
+  };
+}
+function buildCreatePostBody(args) {
+  const body = buildPostFields(args);
+  if (typeof body["body"] !== "string" || body["body"].trim() === "") {
+    throw new UsageError('post create requires --body <text> (or a JSON --file containing "body").');
+  }
+  return body;
+}
+function buildUpdatePostBody(args) {
+  const body = buildPostFields(args);
+  if (Object.keys(body).length === 0) {
+    throw new UsageError(
+      "post update requires at least one of --title, --body, --terms, --scheduled-for, --image, --asset, or --file."
+    );
+  }
+  return body;
+}
+async function runMediaUpload(args, config2, arg1) {
+  assertFlags(args, "media upload", COMMAND_SHAPES["media upload"]);
+  const fileFlag = flagText(args, "file");
+  if (arg1 && fileFlag !== void 0) {
+    throw new UsageError("Pass either a positional <file> path or --file <path> to media upload, not both.");
+  }
+  const purpose = optionalTextFlag(args, "purpose");
+  const filePath = arg1 ?? (fileFlag !== void 0 ? nonEmptyFlag(args, "file") : void 0);
+  if (filePath !== void 0) {
+    const file2 = readBinaryFile("file", filePath);
+    const filename2 = optionalTextFlag(args, "filename") ?? file2.filename;
+    const mimeType2 = optionalTextFlag(args, "mime-type") ?? inferMimeType(filePath);
+    const staged = await apiRequest(config2, {
+      method: "POST",
+      pathname: "/api/v1/media/uploads",
+      body: { filename: filename2, mimeType: mimeType2, byteSize: file2.bytes.byteLength, ...purpose ? { purpose } : {} }
+    });
+    const parsed = stagedUploadResponse.safeParse(staged);
+    if (!parsed.success) throw new UsageError("Server returned an invalid media upload URL response.");
+    const completed = await uploadSignedBinary(config2, {
+      uploadUrl: parsed.data.uploadUrl,
+      bytes: file2.bytes,
+      contentType: mimeType2,
+      headers: parsed.data.headers
+    });
+    printOutput(completed, config2.output);
+    return;
+  }
+  const filename = nonEmptyFlag(args, "filename");
+  const mimeType = nonEmptyFlag(args, "mime-type");
+  const byteSize = integerFlag(args, "byte-size", { min: 1 });
+  const body = { filename, mimeType, byteSize, ...purpose ? { purpose } : {} };
+  printOutput(await apiRequest(config2, { method: "POST", pathname: "/api/v1/media/uploads", body }), config2.output);
+}
+function buildRequestDraftBody(args) {
+  const imageOption = optionalEnumFlag(args, "image-option", POST_IMAGE_OPTION_FLAGS);
+  const scheduledFor = optionalTextFlag(args, "scheduled-for");
+  const triggerTerms = parseCsvTerms(flagText(args, "terms"));
+  const assetId = optionalTextFlag(args, "asset");
+  const connectedAccountId = optionalTextFlag(args, "account");
+  return {
+    brief: nonEmptyFlag(args, "brief"),
+    ...imageOption ? { imageOption } : {},
+    ...scheduledFor ? { scheduledFor } : {},
+    ...triggerTerms ? { triggerTerms } : {},
+    ...assetId ? { assetId } : {},
+    ...connectedAccountId ? { connectedAccountId } : {}
+  };
+}
+function buildTrackPostBody(args) {
+  const title = optionalTextFlag(args, "title");
+  const triggerTerms = parseCsvTerms(flagText(args, "terms"));
+  const connectedAccountId = optionalTextFlag(args, "account");
+  const assetId = optionalTextFlag(args, "asset");
+  const deliveryTemplate = optionalTextFlag(args, "delivery-template");
+  return {
+    url: nonEmptyFlag(args, "url"),
+    ...title ? { title } : {},
+    ...triggerTerms ? { triggerTerms } : {},
+    ...connectedAccountId ? { connectedAccountId } : {},
+    ...assetId ? { assetId } : {},
+    ...deliveryTemplate ? { deliveryTemplate } : {}
+  };
+}
+async function runPostCollectionCommand(args, config2, action) {
+  if (action === "slots") {
+    assertFlags(args, "post slots", COMMAND_SHAPES["post slots"]);
+    const params = new URLSearchParams({ connectedAccountId: nonEmptyFlag(args, "account") });
+    const count = optionalIntegerFlag(args, "count", { min: 1 });
+    if (count !== void 0) params.set("count", String(count));
+    printOutput(await apiRequest(config2, { pathname: `/api/v1/posts/slots?${params.toString()}` }), config2.output);
+    return true;
+  }
+  if (action === void 0 || action === "list") {
+    assertFlags(args, "post list", COMMAND_SHAPES["post list"]);
+    const campaignId = nonEmptyFlag(args, "campaign");
+    const params = new URLSearchParams();
+    const status = optionalEnumFlag(args, "status", CAMPAIGN_POST_STATUS_FLAGS);
+    const limit = optionalIntegerFlag(args, "limit", { min: 1 });
+    if (status) params.set("status", status);
+    if (limit !== void 0) params.set("limit", String(limit));
+    const qs = params.toString() ? `?${params.toString()}` : "";
+    printOutput(await apiRequest(config2, { pathname: `${campaignPostsPath(campaignId)}${qs}` }), config2.output);
+    return true;
+  }
+  if (action === "create") {
+    assertFlags(args, "post create", COMMAND_SHAPES["post create"]);
+    const pathname = campaignPostsPath(nonEmptyFlag(args, "campaign"));
+    printOutput(await apiRequest(config2, { method: "POST", pathname, body: buildCreatePostBody(args) }), config2.output);
+    return true;
+  }
+  if (action === "request-draft") {
+    assertFlags(args, "post request-draft", COMMAND_SHAPES["post request-draft"]);
+    const pathname = `${campaignPostsPath(nonEmptyFlag(args, "campaign"))}/request-draft`;
+    const body = buildRequestDraftBody(args);
+    printOutput(await apiRequest(config2, { method: "POST", pathname, body }), config2.output);
+    return true;
+  }
+  if (action === "track") {
+    assertFlags(args, "post track", COMMAND_SHAPES["post track"]);
+    const pathname = `${campaignPostsPath(nonEmptyFlag(args, "campaign"))}/track`;
+    printOutput(await apiRequest(config2, { method: "POST", pathname, body: buildTrackPostBody(args) }), config2.output);
+    return true;
+  }
+  if (action === "gate") {
+    assertFlags(args, "post gate", COMMAND_SHAPES["post gate"]);
+    const pathname = `${campaignPostsPath(nonEmptyFlag(args, "campaign"))}/approval-mode`;
+    const mode = enumFlag(args, "mode", POST_GATE_MODE_FLAGS);
+    printOutput(await apiRequest(config2, { method: "PATCH", pathname, body: { mode } }), config2.output);
+    return true;
+  }
+  return false;
+}
+async function runPostItemCommand(args, config2, [action, postId]) {
+  if (!postId) return false;
+  if (action === "show") {
+    assertFlags(args, "post show", COMMAND_SHAPES["post show"]);
+    const pathname = postPath(nonEmptyFlag(args, "campaign"), postId);
+    printOutput(await apiRequest(config2, { pathname }), config2.output);
+    return true;
+  }
+  if (action === "update") {
+    assertFlags(args, "post update", COMMAND_SHAPES["post update"]);
+    const pathname = postPath(nonEmptyFlag(args, "campaign"), postId);
+    const body = buildUpdatePostBody(args);
+    printOutput(await apiRequest(config2, { method: "PATCH", pathname, body }), config2.output);
+    return true;
+  }
+  if (action === "submit") {
+    assertFlags(args, "post submit", COMMAND_SHAPES["post submit"]);
+    const pathname = `${postPath(nonEmptyFlag(args, "campaign"), postId)}/submit`;
+    printOutput(await apiRequest(config2, { method: "POST", pathname }), config2.output);
+    return true;
+  }
+  if (action === "engagers") {
+    assertFlags(args, "post engagers", COMMAND_SHAPES["post engagers"]);
+    const params = new URLSearchParams();
+    const filter = optionalEnumFlag(args, "filter", POST_ENGAGER_FILTER_FLAGS);
+    const limit = optionalIntegerFlag(args, "limit", { min: 1 });
+    if (filter) params.set("filter", filter);
+    if (limit !== void 0) params.set("limit", String(limit));
+    const qs = params.toString() ? `?${params.toString()}` : "";
+    const pathname = `${postPath(nonEmptyFlag(args, "campaign"), postId)}/engagers${qs}`;
+    printOutput(await apiRequest(config2, { pathname }), config2.output);
+    return true;
+  }
+  if (action === "sync") {
+    assertFlags(args, "post sync", COMMAND_SHAPES["post sync"]);
+    const pathname = `${postPath(nonEmptyFlag(args, "campaign"), postId)}/sync`;
+    printOutput(await apiRequest(config2, { method: "POST", pathname }), config2.output);
+    return true;
+  }
+  if (action === "listening") {
+    assertFlags(args, "post listening", COMMAND_SHAPES["post listening"]);
+    const actionValue = enumFlag(args, "action", POST_LISTENING_ACTION_FLAGS);
+    const pathname = `${postPath(nonEmptyFlag(args, "campaign"), postId)}/listening`;
+    printOutput(await apiRequest(config2, { method: "POST", pathname, body: { action: actionValue } }), config2.output);
+    return true;
+  }
+  return false;
+}
+async function runPostsCommand(args, config2, [group, action, arg1]) {
+  if (group === "content" && action === "rules") {
+    assertFlags(args, "content rules", COMMAND_SHAPES["content rules"]);
+    const provider = optionalTextFlag(args, "provider");
+    const qs = provider ? `?provider=${encodeURIComponent(provider)}` : "";
+    printOutput(await apiRequest(config2, { pathname: `/api/v1/content/rules${qs}` }), config2.output);
+    return true;
+  }
+  if (group === "media" && action === "upload") {
+    await runMediaUpload(args, config2, arg1);
+    return true;
+  }
+  if (group !== "post") return false;
+  if (await runPostCollectionCommand(args, config2, action)) return true;
+  return runPostItemCommand(args, config2, [action, arg1]);
 }
 
 // app/src/surfaces/cli/commands/profiles.ts
@@ -21981,7 +22317,7 @@ async function runProfilesCommand(args, config2, [group, action, arg1]) {
 }
 
 // app/src/surfaces/cli/commands/prospects.ts
-var import_node_path4 = __toESM(require("node:path"), 1);
+var import_node_path5 = __toESM(require("node:path"), 1);
 function queryString(entries) {
   const params = new URLSearchParams();
   for (const [key, value] of entries) if (value !== void 0) params.set(key, String(value));
@@ -21990,7 +22326,7 @@ function queryString(entries) {
 }
 function importBody(args) {
   const file2 = nonEmptyFlag(args, "file");
-  return { text: readTextFile("file", file2), source: nonEmptyFlag(args, "source", import_node_path4.default.basename(file2)) };
+  return { text: readTextFile("file", file2), source: nonEmptyFlag(args, "source", import_node_path5.default.basename(file2)) };
 }
 async function runOnProspect(args, config2, target) {
   const [action, prospectId] = target;
@@ -22042,6 +22378,182 @@ async function runProspectsCommand(args, config2, [group, action, arg1]) {
     return true;
   }
   return arg1 ? runOnProspect(args, config2, [action, arg1]) : false;
+}
+
+// app/src/surfaces/cli/commands/settings.ts
+function parseHoursFlag(raw) {
+  if (raw === void 0) return void 0;
+  const trimmed = raw.trim();
+  if (trimmed === "" || trimmed.toLowerCase() === "none" || trimmed.toLowerCase() === "inherit") return null;
+  let parsed;
+  try {
+    parsed = JSON.parse(trimmed);
+  } catch (error62) {
+    if (!(error62 instanceof SyntaxError)) throw error62;
+    throw new UsageError(
+      `--hours must be JSON like '{"startHour":9,"endHour":17,"daysOfWeek":[1,2,3,4,5]}' or "inherit".`
+    );
+  }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    throw new UsageError('--hours must be a JSON object or "inherit".');
+  }
+  return Object.fromEntries(Object.entries(parsed));
+}
+function parseBoundedDailyLimit(args, key) {
+  const value = optionalIntegerFlag(args, key, { min: 1 });
+  if (value !== void 0 && value > 500) {
+    throw new UsageError(`--${key} must be a whole number from 1 to 500, got '${String(value)}'.`);
+  }
+  return value;
+}
+function parseMaxPerHourFlag(raw) {
+  if (raw === void 0) return void 0;
+  const trimmed = raw.trim();
+  if (trimmed.toLowerCase() === "clear" || trimmed.toLowerCase() === "none") return null;
+  const value = /^\d+$/.test(trimmed) ? Number(trimmed) : Number.NaN;
+  if (!Number.isSafeInteger(value) || value < 1 || value > 120) {
+    throw new UsageError(`--max-per-hour must be a whole number from 1 to 120 or "clear", got '${trimmed}'.`);
+  }
+  return value;
+}
+function parsePacingConfigFlag(raw) {
+  if (raw === void 0) return void 0;
+  const trimmed = raw.trim();
+  if (trimmed.toLowerCase() === "clear" || trimmed.toLowerCase() === "none") return null;
+  let parsed;
+  try {
+    parsed = JSON.parse(trimmed);
+  } catch (error62) {
+    if (!(error62 instanceof SyntaxError)) throw error62;
+    throw new UsageError('--pacing-config must be a JSON object or "clear".');
+  }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    throw new UsageError('--pacing-config must be a JSON object or "clear".');
+  }
+  return Object.fromEntries(Object.entries(parsed));
+}
+function buildPacingConfigPatch(args) {
+  const base = parsePacingConfigFlag(flagText(args, "pacing-config"));
+  const preset = optionalEnumFlag(args, "pacing-preset", PACING_PRESET_FLAGS);
+  const maxPerHour = parseMaxPerHourFlag(flagText(args, "max-per-hour"));
+  if (base === null) {
+    if (preset !== void 0 || maxPerHour !== void 0) {
+      throw new UsageError("Cannot combine --pacing-config clear with --pacing-preset or --max-per-hour.");
+    }
+    return null;
+  }
+  if (base === void 0 && preset === void 0 && maxPerHour === void 0) return void 0;
+  return {
+    ...base ?? {},
+    ...preset === void 0 ? {} : { preset },
+    ...maxPerHour === void 0 ? {} : { maxPerHour }
+  };
+}
+function nullableFlag(args, name) {
+  const raw = flagText(args, name);
+  if (raw === void 0) return void 0;
+  return raw.trim() === "" ? null : raw;
+}
+async function handleWorkspaceSettings(args, config2) {
+  assertFlags(args, "settings workspace", COMMAND_SHAPES["settings workspace"]);
+  const defaultTimezone = nullableFlag(args, "timezone");
+  const defaultWorkingHours = parseHoursFlag(flagText(args, "hours"));
+  const aboutCompany = nullableFlag(args, "about-company");
+  const hasUpdate = defaultTimezone !== void 0 || defaultWorkingHours !== void 0 || aboutCompany !== void 0;
+  if (!hasUpdate) {
+    printOutput(await apiRequest(config2, { pathname: "/api/v1/settings/workspace" }), config2.output);
+    return;
+  }
+  const body = {
+    ...defaultTimezone === void 0 ? {} : { defaultTimezone },
+    ...defaultWorkingHours === void 0 ? {} : { defaultWorkingHours },
+    ...aboutCompany === void 0 ? {} : { aboutCompany }
+  };
+  printOutput(
+    await apiRequest(config2, { method: "PATCH", pathname: "/api/v1/settings/workspace", body }),
+    config2.output
+  );
+}
+async function handleMySettings(args, config2) {
+  assertFlags(args, "settings me", COMMAND_SHAPES["settings me"]);
+  const timezone = nullableFlag(args, "timezone");
+  const workingHours = parseHoursFlag(flagText(args, "hours"));
+  const aboutYou = nullableFlag(args, "about-you");
+  const generalTone = nullableFlag(args, "tone");
+  const bookingLink = nullableFlag(args, "booking-link");
+  const emailSignature = nullableFlag(args, "signature");
+  const hasUpdate = timezone !== void 0 || workingHours !== void 0 || aboutYou !== void 0 || generalTone !== void 0 || bookingLink !== void 0 || emailSignature !== void 0;
+  if (!hasUpdate) {
+    printOutput(await apiRequest(config2, { pathname: "/api/v1/settings/me" }), config2.output);
+    return;
+  }
+  const body = {
+    ...timezone === void 0 ? {} : { timezone },
+    ...workingHours === void 0 ? {} : { workingHours },
+    ...aboutYou === void 0 ? {} : { aboutYou },
+    ...generalTone === void 0 ? {} : { generalTone },
+    ...bookingLink === void 0 ? {} : { bookingLink },
+    ...emailSignature === void 0 ? {} : { emailSignature }
+  };
+  printOutput(
+    await apiRequest(config2, { method: "PATCH", pathname: "/api/v1/settings/me", body }),
+    config2.output
+  );
+}
+async function handleSenderContext(args, config2) {
+  assertFlags(args, "settings sender-context", COMMAND_SHAPES["settings sender-context"]);
+  const params = new URLSearchParams();
+  const userId = flagText(args, "user")?.trim();
+  const campaignId = flagText(args, "campaign")?.trim();
+  if (userId) params.set("userId", userId);
+  if (campaignId) params.set("campaignId", campaignId);
+  const qs = params.toString();
+  const pathname = `/api/v1/settings/sender-context${qs ? `?${qs}` : ""}`;
+  printOutput(await apiRequest(config2, { pathname }), config2.output);
+}
+async function handleAccountSettings(args, config2, id) {
+  assertFlags(args, "settings account", COMMAND_SHAPES["settings account"]);
+  if (!id?.trim()) throw new UsageError("Provide an account id: audienti settings account <id> ...");
+  const timezone = nullableFlag(args, "timezone");
+  const businessHours = parseHoursFlag(flagText(args, "hours"));
+  const dailyTarget = parseBoundedDailyLimit(args, "daily-target");
+  const dailyMax = parseBoundedDailyLimit(args, "daily-max");
+  const pacingConfig = buildPacingConfigPatch(args);
+  if (timezone === void 0 && businessHours === void 0 && dailyTarget === void 0 && dailyMax === void 0 && pacingConfig === void 0) {
+    throw new UsageError(
+      "Provide at least one of --timezone, --hours, --daily-target, --daily-max, --pacing-preset, --max-per-hour, or --pacing-config."
+    );
+  }
+  const body = {
+    ...timezone === void 0 ? {} : { timezone },
+    ...businessHours === void 0 ? {} : { businessHours },
+    ...dailyTarget === void 0 ? {} : { dailyTarget },
+    ...dailyMax === void 0 ? {} : { dailyMax },
+    ...pacingConfig === void 0 ? {} : { pacingConfig }
+  };
+  const pathname = `/api/v1/accounts/${encodeURIComponent(id.trim())}/settings`;
+  printOutput(await apiRequest(config2, { method: "PATCH", pathname, body }), config2.output);
+}
+async function runSettingsCommand(args, config2, command) {
+  const [group, action, arg1] = command;
+  if (group !== "settings") return false;
+  if (action === "workspace") {
+    await handleWorkspaceSettings(args, config2);
+    return true;
+  }
+  if (action === "me") {
+    await handleMySettings(args, config2);
+    return true;
+  }
+  if (action === "sender-context") {
+    await handleSenderContext(args, config2);
+    return true;
+  }
+  if (action === "account") {
+    await handleAccountSettings(args, config2, arg1);
+    return true;
+  }
+  throw new UsageError(`Unknown settings subcommand: ${action ?? "(missing)"}`);
 }
 
 // app/src/surfaces/cli/commands/short-links.ts
@@ -22118,13 +22630,13 @@ function settleBody(args) {
   const decision = enumFlag(args, "decision", SETTLE_DECISIONS);
   const reason = flagText(args, "reason");
   const linkedinUrl = flagText(args, "linkedin-url");
-  const email4 = flagText(args, "email");
+  const email3 = flagText(args, "email");
   const emailType = optionalEnumFlag(args, "email-type", SETTLE_EMAIL_TYPES);
   return {
     decision,
     ...reason !== void 0 ? { reason: nonEmptyFlag(args, "reason") } : {},
     ...linkedinUrl !== void 0 ? { linkedinUrl: nonEmptyFlag(args, "linkedin-url") } : {},
-    ...email4 !== void 0 ? { email: nonEmptyFlag(args, "email") } : {},
+    ...email3 !== void 0 ? { email: nonEmptyFlag(args, "email") } : {},
     ...emailType !== void 0 ? { emailType } : {},
     ...args.flags["email-verified"] === true ? { emailVerified: true } : {}
   };
@@ -22337,7 +22849,7 @@ async function runIdentityCommand(args, config2, [group, action, arg1]) {
 // app/src/surfaces/cli/commands/wake.ts
 var import_node_child_process = require("node:child_process");
 var import_node_fs4 = require("node:fs");
-var import_node_path5 = __toESM(require("node:path"), 1);
+var import_node_path6 = __toESM(require("node:path"), 1);
 var ACTIVE_BACKOFF_MINUTES = [1, 2, 4, 16];
 var OFF_HOURS_BACKOFF_MINUTES = [1, 2, 4, 16, 60];
 var DEFAULT_WORK_START_MINUTES = 8 * 60;
@@ -22362,7 +22874,7 @@ function nextWakeDelayMinutes(input2) {
   const inWorkHours = inWorkDay && input2.minutesOfDay >= input2.workStartMinutes && input2.minutesOfDay < input2.workEndMinutes;
   const steps = inWorkHours ? ACTIVE_BACKOFF_MINUTES : OFF_HOURS_BACKOFF_MINUTES;
   const step = input2.hasWork ? 0 : Math.min(input2.previousStep + 1, steps.length - 1);
-  const delayMinutes = steps[step] ?? steps[steps.length - 1];
+  const delayMinutes = steps[step] ?? steps.at(-1) ?? OFF_HOURS_BACKOFF_MINUTES[4];
   return { step, delayMinutes };
 }
 function peekItemEnv(peek) {
@@ -22411,14 +22923,14 @@ function readWakeState(stateFile) {
   return lastFailed ? { step, nextAt, lastFailed: true } : { step, nextAt };
 }
 function writeWakeState(stateFile, state) {
-  (0, import_node_fs4.mkdirSync)(import_node_path5.default.dirname(stateFile), { recursive: true, mode: 448 });
+  (0, import_node_fs4.mkdirSync)(import_node_path6.default.dirname(stateFile), { recursive: true, mode: 448 });
   (0, import_node_fs4.writeFileSync)(stateFile, `${JSON.stringify(state)}
 `, { mode: 384 });
 }
 function runCommandShell(command, env) {
   const result = (0, import_node_child_process.spawnSync)("sh", ["-c", command], { stdio: "inherit", env: childProcessEnv(env) });
   if (result.error) throw result.error;
-  return result.status ?? 0;
+  return result.status ?? (result.signal ? 1 : 0);
 }
 function readWebhookConfig(args) {
   const url2 = flagText(args, "webhook-url");
@@ -22457,19 +22969,23 @@ async function postWakeWebhook(webhook, payload) {
   if (!res.ok) throw new Error(`Wake webhook responded with HTTP ${String(res.status)}`);
 }
 async function notifyFailure(input2) {
-  const message = input2.error instanceof Error ? input2.error.message : String(input2.error);
-  if (input2.webhook && !input2.prev.lastFailed) {
-    await postWakeWebhook(input2.webhook, {
-      event: "wake.failed",
-      error: message,
-      timestamp: (/* @__PURE__ */ new Date()).toISOString()
-    }).catch(() => void 0);
-  }
   writeWakeState(input2.stateFile, {
     step: Math.max(input2.prev.step, 0),
     nextAt: Date.now() + 6e4,
     lastFailed: true
   });
+  if (!input2.webhook || input2.prev.lastFailed) return;
+  const message = input2.error instanceof Error ? input2.error.message : String(input2.error);
+  try {
+    await postWakeWebhook(input2.webhook, {
+      event: "wake.failed",
+      error: message,
+      timestamp: (/* @__PURE__ */ new Date()).toISOString()
+    });
+  } catch (webhookError) {
+    const why = webhookError instanceof Error ? webhookError.message : String(webhookError);
+    throw new Error(`${message}; wake.failed webhook failed: ${why}`, { cause: webhookError });
+  }
 }
 async function dispatchWakeWork(input2) {
   const { args, config: config2, stateFile, webhook, rawPeek, peek, nextDelayMinutes } = input2;
@@ -22571,7 +23087,7 @@ async function main(argv) {
     console.log(LATEST_CLI_VERSION);
     return 0;
   }
-  const [group, action, arg1] = args.positionals;
+  const [group, action, arg1, arg2] = args.positionals;
   if (!group || group === "help") {
     for (const key of Object.keys(args.flags)) {
       if (key !== "help" && key !== "json") throw new UsageError(`Unknown flag --${key} without a command`);
@@ -22595,8 +23111,8 @@ async function main(argv) {
   const missing = missingPositional(args.positionals);
   if (missing !== void 0) throw new UsageError(missing);
   const config2 = resolveConfig(args);
-  const command = [group, action, arg1];
-  const handled = await runConnectCommand(args, config2, command) || await runWakeCommand(args, config2, command) || await runIdentityCommand(args, config2, command) || await runWorkspacesCommand(args, config2, command) || await runAgentsCommand(args, config2, command) || await runOutboxCommand(args, config2, command) || await runInboxCommand(args, config2, command) || await runPlaybookCommand(args, config2, command) || await runCampaignCommand(args, config2, command) || await runParticipationCommand(args, config2, command) || await runProfilesCommand(args, config2, command) || await runProspectsCommand(args, config2, command) || await runEngagementCommand(args, config2, command) || await runGovernanceCommand(args, config2, command) || await runAudiencesCommand(args, config2, command) || await runOffersCommand(args, config2, command) || await runAssetsCommand(args, config2, command) || await runShortLinksCommand(args, config2, command) || await runSignalsCommand(args, config2, command) || await runSkillsCommand(args, config2, command) || await runToolCallsCommand(args, config2, command) || await runToolsCommand(args, config2, command) || await runPlatformCommand(args, config2, command) || await runCallCommand(args, config2, command);
+  const command = [group, action, arg1, arg2];
+  const handled = await runConnectCommand(args, config2, command) || await runWakeCommand(args, config2, command) || await runIdentityCommand(args, config2, command) || await runWorkspacesCommand(args, config2, command) || await runAgentsCommand(args, config2, command) || await runOutboxCommand(args, config2, command) || await runInboxCommand(args, config2, command) || await runPlaybookCommand(args, config2, command) || await runCampaignCommand(args, config2, command) || await runParticipationCommand(args, config2, command) || await runProfilesCommand(args, config2, command) || await runProspectsCommand(args, config2, command) || await runEngagementCommand(args, config2, command) || await runGovernanceCommand(args, config2, command) || await runAudiencesCommand(args, config2, command) || await runOffersCommand(args, config2, command) || await runAssetsCommand(args, config2, command) || await runShortLinksCommand(args, config2, command) || await runSignalsCommand(args, config2, command) || await runSkillsCommand(args, config2, command) || await runToolCallsCommand(args, config2, command) || await runToolsCommand(args, config2, command) || await runSettingsCommand(args, config2, command) || await runPostsCommand(args, config2, command) || await runPlatformCommand(args, config2, command) || await runCallCommand(args, config2, command);
   if (handled) return 0;
   printHelp();
   throw new UsageError(`Unknown command: ${[group, action].filter(Boolean).join(" ")}`);
